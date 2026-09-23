@@ -7,7 +7,7 @@ function ProductCard({ producto }) {
 
       <Link to={`/producto/${producto.id}`} className="product-image">
         <img
-          src={producto.imagen}
+          src={`${import.meta.env.BASE_URL}${producto.imagen.replace(/^\/+/, "")}`}
           alt={`Camisa ${producto.equipo}`}
         />
       </Link>
@@ -32,9 +32,12 @@ function ProductCard({ producto }) {
           Inicial desde ${producto.inicialMinima} {producto.moneda}
         </p>
 
-        <button className="product-button">
+        <Link
+          to={`/producto/${producto.id}`}
+          className="product-button"
+        >
           Encargar
-        </button>
+        </Link>
 
       </div>
 

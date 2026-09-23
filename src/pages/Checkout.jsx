@@ -1,4 +1,4 @@
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { CartContext } from "../context/CartContext";
 import Swal from "sweetalert2";
 import { collection, addDoc } from "firebase/firestore";
@@ -7,6 +7,7 @@ import "./checkout.css";
 
 export default function Checkout() {
   const { carrito, vaciarCarrito } = useContext(CartContext);
+  const [cargando, setCargando] = useState(false);
 
   const total = useMemo(() => {
     return carrito.reduce(
@@ -32,93 +33,153 @@ export default function Checkout() {
       showCancelButton: true,
       cancelButtonText: "Cancelar",
       preConfirm: () => {
-        const nombre = document.getElementById("nombre").value.trim();
-        const email = document.getElementById("email").value.trim();
-        const telefono = document.getElementById("telefono").value.trim();
+        const nombre = Swal.getPopup().querySelector("#nombre").value.trim();
+        const email = Swal.getPopup().querySelector("#email").value.trim();
+        const telefono = Swal.getPopup().querySelector("#telefono").value.trim();
 
         if (!nombre || !email || !telefono) {
           Swal.showValidationMessage("Por favor, completa todos los campos");
           return false;
         }
+
         return { nombre, email, telefono };
       },
     });
 
     if (!resultado.isConfirmed) return;
 
+    setCargando(true);
+
     try {
       const productosFiltrados = carrito.map(
-        ({ id, equipo, equipacion, precio, cantidad }) => ({
+        ({
           id,
           equipo,
           equipacion,
+          temporada,
           precio,
-          cantidad
+          cantidad,
+          talla,
+          dorsal,
+          nombrePersonalizado,
+          numeroPersonalizado,
+        }) => ({
+          id,
+          equipo,
+          equipacion,
+          temporada,
+          precio,
+          cantidad,
+          talla,
+          dorsal: dorsal || "Sin dorsal",
+          nombrePersonalizado: nombrePersonalizado || "",
+          numeroPersonalizado: numeroPersonalizado || "",
         })
       );
 
       const orden = {
         comprador: resultado.value,
         productos: productosFiltrados,
-        total: total,
-        fecha: new Date(), 
+        total,
+        fecha: new Date(),
       };
 
       const docRef = await addDoc(collection(db, "ordenes"), orden);
-      
+
       vaciarCarrito();
-      
+
       await Swal.fire({
-        title: "¡Gracias por tu compra!",
-        text: `Recibimos tu pedido correctamente. ID de orden: ${docRef.id}`,
+        title: "¡Compra exitosa!",
+        text: `Tu número de orden es: ${docRef.id}`,
         icon: "success",
         confirmButtonText: "Aceptar",
       });
 
     } catch (error) {
-      console.error("Error al guardar la orden:", error);
-      Swal.fire({
-        title: "Error",
-        text: "No pudimos guardar tu pedido. Intenta nuevamente.",
-        icon: "error",
-        confirmButtonText: "Aceptar",
-      });
+      console.error("Error al procesar la compra:", error);
+
+      Swal.fire(
+        "Error",
+        "No se pudo procesar tu pedido. Inténtalo de nuevo.",
+        "error"
+      );
+    } finally {
+      setCargando(false);
     }
   };
 
-  return ( <main className="checkout"> 
-    <h1>Finalizar compra</h1> 
-  
-  {carrito.length === 0 ? ( 
-    <p className="checkout-vacio"> 
-    No hay productos en el carrito. </p> 
-    ) : ( 
-    
-    <section className="checkout-resumen"> 
-    <h2>Resumen de tu pedido</h2> 
-    
-    <ul className="checkout-productos"> 
-      {carrito.map((producto, index) => ( 
-        <li className="checkout-producto" key={`${producto.id}-${index}`} > 
+  return (
+    <main className="checkout">
+      <h1>Finalizar compra</h1>
 
-        <div> 
-          <p className="checkout-producto-nombre"> {producto.equipo} </p> 
-          <p className="checkout-producto-detalle"> {producto.equipacion} · {producto.temporada} </p> 
-        </div> 
-        <div className="checkout-producto-detalle"> {producto.cantidad} × ${producto.precio} USD 
-        </div> 
-        
-        <strong> ${(producto.precio * producto.cantidad).toFixed(2)} USD </strong> 
-        </li> ))} 
-        </ul> 
-        <div className="checkout-total"> 
-          <h3>Total a pagar: ${total.toFixed(2)} USD</h3> 
-        </div> 
-        
-        <button className="checkout-button" onClick={iniciarCompra} > 
-          Confirmar y Pagar 
-        </button> 
-        </section> )} 
-        </main> 
-        ); 
-      }
+      {carrito.length === 0 ? (
+        <p className="checkout-vacio">
+          No hay productos en el carrito.
+        </p>
+      ) : (
+        <section className="checkout-resumen">
+          <h2>Resumen de tu pedido</h2>
+
+          <ul className="checkout-productos">
+            {carrito.map((producto, index) => (
+              <li
+                className="checkout-producto"
+                key={`${producto.id}-${index}`}
+              >
+                <div>
+                  <p className="checkout-producto-nombre">
+                    {producto.equipo}
+                  </p>
+
+                  <p className="checkout-producto-detalle">
+                    {producto.equipacion} · {producto.temporada}
+                  </p>
+
+                  <p className="checkout-producto-detalle">
+                    Talla: {producto.talla}
+                  </p>
+
+                  <p className="checkout-producto-detalle">
+                    Dorsal: {producto.dorsal || "Sin dorsal"}
+                  </p>
+
+                  {producto.dorsal === "personalizado" && (
+                    <>
+                      <p className="checkout-producto-detalle">
+                        Nombre: {producto.nombrePersonalizado}
+                      </p>
+
+                      <p className="checkout-producto-detalle">
+                        Número: {producto.numeroPersonalizado}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                <div className="checkout-producto-detalle">
+                  {producto.cantidad} × ${producto.precio} USD
+                </div>
+
+                <strong>
+                  ${(producto.precio * producto.cantidad).toFixed(2)} USD
+                </strong>
+              </li>
+            ))}
+          </ul>
+
+          <div className="checkout-total">
+            <h3>Total a pagar: ${total.toFixed(2)} USD</h3>
+          </div>
+
+          <button
+            className="checkout-button"
+            onClick={iniciarCompra}
+            disabled={cargando}
+          >
+            {cargando ? "Procesando..." : "Confirmar y Pagar"}
+          </button>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -18,7 +18,6 @@ export function CartProvider({ children }) {
         const nuevaCantidad =
           productoExistente.cantidad + producto.cantidad;
 
-        // No permite superar el stock disponible
         if (nuevaCantidad > productoExistente.stock) {
           return carritoActual;
         }
@@ -35,7 +34,6 @@ export function CartProvider({ children }) {
         );
       }
 
-      // No permite agregar más unidades que el stock disponible
       if (producto.cantidad > producto.stock) {
         return carritoActual;
       }
@@ -65,7 +63,6 @@ export function CartProvider({ children }) {
           item.talla === talla &&
           item.dorsal === dorsal
         ) {
-          // No permite superar el stock
           if (item.cantidad >= item.stock) {
             return item;
           }

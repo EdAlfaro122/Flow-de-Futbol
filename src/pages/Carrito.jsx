@@ -40,7 +40,7 @@ function Carrito() {
               key={`${producto.id}-${index}`}
             >
               <img
-                src={producto.imagen}
+                src={`${import.meta.env.BASE_URL}${producto.imagen.replace(/^\/+/, "")}`}
                 alt={`Camisa ${producto.equipo}`}
                 width="150"
               />
@@ -57,6 +57,13 @@ function Carrito() {
                 <p>
                   Dorsal: {producto.dorsal || "Sin dorsal"}
                 </p>
+
+                {producto.dorsal === "personalizado" && (
+                  <>
+                    <p>Nombre: {producto.nombrePersonalizado}</p>
+                    <p>Número: {producto.numeroPersonalizado}</p>
+                  </>
+                )}
 
                 <div className="cantidad-control">
                 <button

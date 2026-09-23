@@ -8,15 +8,6 @@ body {
   font-family: Arial, sans-serif;
 }
 
-.products-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 .about-section {
   max-width: 900px;
   margin: 60px auto;
@@ -171,9 +162,6 @@ CSS Para el filtro
 }
 
 @media (min-width: 768px) {
-  .products-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 
   .featured-products {
     grid-template-columns: repeat(2, 1fr);
@@ -192,9 +180,6 @@ CSS Para el filtro
 }
 
 @media (min-width: 1024px) {
-  .products-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
 
   .featured-products {
     grid-template-columns: repeat(3, 1fr);

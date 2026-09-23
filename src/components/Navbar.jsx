@@ -1,14 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import CartWidget from "./CartWidget";
 import "./Navbar.css";
 
 function Navbar() {
 
+  
   const [menuAbierto, setMenuAbierto] = useState(false);
 
+  const navbarRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        menuAbierto &&
+        navbarRef.current &&
+        !navbarRef.current.contains(event.target)
+      ) {
+        setMenuAbierto(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [menuAbierto]);
+
   return (
-    <nav className="navbar">
+    <nav className="navbar" ref={navbarRef}>
 
       <div className="navbar-container">
 

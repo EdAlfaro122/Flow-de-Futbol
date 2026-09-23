@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom";
-import "./index.css";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import ItemListContainer from "./pages/ItemListContainer";

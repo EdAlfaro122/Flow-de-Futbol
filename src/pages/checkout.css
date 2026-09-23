@@ -28,7 +28,7 @@
 /* Productos*/
 
 .checkout-producto { 
-    display: flex; 
+    display: grid; 
     flex-direction: column; 
     gap: 6px; 
     padding: 15px 0; 
@@ -113,19 +113,21 @@
     padding: 30px;
   }
 
-  .checkout-producto {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 20px;
+  .checkout-producto { display: 
+    grid; grid-template-columns: 
+    minmax(0, 1fr) auto minmax(120px, 1fr); 
+    align-items: center; 
+    gap: 20px; 
+  }
+
+.checkout-producto > div:last-of-type { 
+  text-align: center; 
+  white-space: nowrap;
 }
 
-.checkout-producto > div:last-of-type {
-  text-align: center;
-}
-
-.checkout-producto > strong {
-  text-align: right;
+.checkout-producto > strong { 
+  text-align: right; 
+  white-space: nowrap; 
 }
 
   .checkout-button {

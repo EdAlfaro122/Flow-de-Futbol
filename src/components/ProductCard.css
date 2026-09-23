@@ -57,6 +57,7 @@
 }
 
 .product-button {
+  display: block;
   width: 100%;
   padding: 12px;
   border: none;
@@ -64,4 +65,7 @@
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
 }

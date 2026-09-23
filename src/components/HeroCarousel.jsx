@@ -39,7 +39,7 @@ function HeroCarousel() {
 
         <div className="carousel-item active">
           <img
-            src="/images/banner-1.jpg"
+            src={`${import.meta.env.BASE_URL}images/banner-1.jpg`}
             className="d-block w-100 hero-image"
             alt="Camisa del Real Madrid"
           />
@@ -47,7 +47,7 @@ function HeroCarousel() {
 
         <div className="carousel-item">
           <img
-            src="/images/banner-2.jpg"
+            src={`${import.meta.env.BASE_URL}images/banner-2.jpg`}
             className="d-block w-100 hero-image"
             alt="Camisa del Barcelona"
           />
@@ -55,7 +55,7 @@ function HeroCarousel() {
 
         <div className="carousel-item">
           <img
-            src="/images/banner-3.jpg"
+            src={`${import.meta.env.BASE_URL}images/banner-3.jpg`}
             className="d-block w-100 hero-image"
             alt="Camisa de Argentina"
           />

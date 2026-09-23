@@ -50,28 +50,6 @@
   font-size: 15px;
 }
 
-.product-detail-info .product-button {
-  width: 100%;
-  padding: 14px 20px;
-  border: none;
-  border-radius: 10px;
-  background-color: #111;
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.product-detail-info .product-button:hover {
-  transform: translateY(-2px);
-  opacity: 0.9;
-}
-
-.product-detail-info .product-button:active {
-  transform: translateY(0);
-}
-
 .order-info {
   padding-top: 20px;
 }
@@ -219,9 +197,7 @@
     flex-direction: column;
     text-align: center;
   }
-}
 
-@media (min-width: 768px) {
   .product-detail {
     grid-template-columns: 1fr 1fr;
     align-items: center;
