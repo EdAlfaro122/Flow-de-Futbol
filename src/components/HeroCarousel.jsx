@@ -1,12 +1,30 @@
-import "./HeroCarousel.css"
+import { useEffect, useRef, useState } from "react";
+import { Carousel } from "bootstrap";
+import "./HeroCarousel.css";
 
 function HeroCarousel() {
+  const element = useRef(null);
+  const instance = useRef(null);
+  const [automatico, setAutomatico] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+
+  useEffect(() => {
+    const carousel = new Carousel(element.current, { interval: 5000, pause: false });
+    instance.current = carousel;
+    return () => carousel.dispose();
+  }, []);
+
+  useEffect(() => {
+    if (automatico) instance.current.cycle();
+    else instance.current.pause();
+  }, [automatico]);
+
   return (
     <div
   id="heroCarousel"
   className="carousel slide"
-  data-bs-ride="carousel"
-  data-bs-interval="5000"
+  ref={element}
 >
 
         <div className="carousel-indicators">
@@ -83,10 +101,14 @@ function HeroCarousel() {
   <span className="visually-hidden">Siguiente</span>
 </button>
 
+      <button
+        type="button"
+        className="btn btn-sm btn-dark hero-autoplay"
+        onClick={() => setAutomatico((activo) => !activo)}
+      >
+        {automatico ? "Pausar carrusel" : "Reproducir carrusel"}
+      </button>
     </div>
-
-    
-
   );
 }
 

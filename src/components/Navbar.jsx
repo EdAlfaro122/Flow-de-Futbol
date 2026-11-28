@@ -33,7 +33,9 @@ function Navbar() {
 
       <div className="navbar-container">
 
-        <h1 className="navbar-logo">Flow de Futbol</h1>
+        <NavLink to="/" className="navbar-logo" aria-label="Flow de Fútbol, inicio" onClick={() => setMenuAbierto(false)}>
+          <img src={`${import.meta.env.BASE_URL}images/flow-de-futbol-logo.jpg`} alt="Flow de Fútbol" width="1600" height="320" />
+        </NavLink>
 
         <button
           className="menu-button"
