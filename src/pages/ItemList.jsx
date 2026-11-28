@@ -11,6 +11,7 @@ function ItemList({ productos }) {
           <ProductCard
             key={producto.id}
             producto={producto}
+            mostrarDestacado
           />
         ))}
       </div>

@@ -20,7 +20,7 @@ function Home({ productos }) {
         <h2>Camisas destacadas</h2>
 
         <div className="featured-products">
-          {productos.slice(0, 3).map((producto) => (
+          {productos.filter((producto) => producto.esDestacado).map((producto) => (
             <ProductCard
               key={producto.id}
               producto={producto}

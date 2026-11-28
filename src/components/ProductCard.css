@@ -69,3 +69,9 @@
   text-decoration: none;
   color: inherit;
 }
+
+.product-tag-destacado {
+  margin-inline-start: 8px;
+  color: #713f12;
+  background-color: #fef3c7;
+}

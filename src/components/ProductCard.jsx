@@ -1,7 +1,7 @@
 import "./ProductCard.css";
 import { Link } from "react-router-dom";
 
-function ProductCard({ producto }) {
+function ProductCard({ producto, mostrarDestacado = false }) {
   return (
     <article className="product-card">
 
@@ -17,6 +17,10 @@ function ProductCard({ producto }) {
         <span className="product-tag">
           Por encargo
         </span>
+
+        {mostrarDestacado && producto.esDestacado && (
+          <span className="product-tag product-tag-destacado">La más pedidas</span>
+        )}
 
         <h2>{producto.equipo}</h2>
 

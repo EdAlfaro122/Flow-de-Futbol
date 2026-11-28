@@ -8,6 +8,7 @@ import Footer from "./components/Footer";
 import ItemDetailContainer from "./pages/ItemDetailContainer";
 import Checkout from "./pages/Checkout";
 import { collection, getDocs } from "firebase/firestore";
+import { ordenarCatalogo } from "./productosDestacados";
 import { db } from "./firebase/config";
 
 function App() {
@@ -24,7 +25,7 @@ function App() {
           ...doc.data(),
         }));
 
-        setProductos(productosFirestore);
+        setProductos(ordenarCatalogo(productosFirestore));
       } catch (error) {
         console.error("Error al obtener productos:", error);
       } finally {
