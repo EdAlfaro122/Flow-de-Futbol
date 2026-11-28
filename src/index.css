@@ -186,3 +186,18 @@ CSS Para el filtro
   }
 }
 
+
+.aviso-tanda {
+  width: min(92%, 70rem);
+  margin: 1rem auto;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid #222;
+  border-radius: 0.25rem;
+  background: #f5f5f5;
+  color: #222;
+  font-size: 0.95rem;
+}
+
+.checkout .aviso-tanda {
+  width: 100%;
+}

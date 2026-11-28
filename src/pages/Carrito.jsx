@@ -1,6 +1,8 @@
-import { useContext, useMemo } from "react";
+import { useContext } from "react";
 import { CartContext } from "../context/CartContext";
 import { useNavigate } from "react-router-dom";
+import { precios } from "../../functions/precios";
+import { usd } from "../firebase/tienda";
 import "./carrito.css";
 
 function Carrito() {
@@ -14,13 +16,7 @@ function Carrito() {
     vaciarCarrito,
   } = useContext(CartContext);
 
-  const total = useMemo(() => {
-    return carrito.reduce(
-      (acumulado, producto) =>
-        acumulado + producto.precio * producto.cantidad,
-      0
-    );
-  }, [carrito]);
+  const unidades = carrito.reduce((suma, producto) => suma + producto.cantidad, 0);
 
   return (
     <main className="carrito">
@@ -32,8 +28,6 @@ function Carrito() {
     <div className="carrito-contenido">
       <section className="productos-carrito">
         {carrito.map((producto, index) => {
-          const subtotal = producto.precio * producto.cantidad;
-
           return (
             <article
               className="producto-carrito"
@@ -68,11 +62,7 @@ function Carrito() {
                 <div className="cantidad-control">
                 <button
                   onClick={() =>
-                    decrementarCantidad(
-                      producto.id,
-                      producto.talla,
-                      producto.dorsal
-                    )
+                    decrementarCantidad(producto)
                   }
                 >
                   -
@@ -82,32 +72,20 @@ function Carrito() {
 
                 <button
                   onClick={() =>
-                    incrementarCantidad(
-                      producto.id,
-                      producto.talla,
-                      producto.dorsal
-                    )
+                    incrementarCantidad(producto)
                   }
                 >
                   +
                 </button>
               </div>
 
-                <p>
-                  Precio unitario: ${producto.precio} USD
-                </p>
-
                 <p className="producto-subtotal">
-                  Subtotal: ${subtotal} USD
+                  {usd(precios.USDT.unitario * producto.cantidad)} por USDT o el equivalente a {usd(precios.VES.unitario * producto.cantidad)} en Bs
                 </p>
 
                 <button
                   onClick={() =>
-                    eliminarDelCarrito(
-                      producto.id,
-                      producto.talla,
-                      producto.dorsal
-                    )
+                    eliminarDelCarrito(producto)
                   }
                 >
                   Eliminar
@@ -120,13 +98,15 @@ function Carrito() {
       </section>
 
       <div className="carrito-total">
-        <h2>Total: ${total} USD</h2>
+        <h2>Total del carrito</h2>
+        <p>{usd(precios.USDT.unitario * unidades)} por USDT</p>
+        <p>{usd(precios.VES.unitario * unidades)} equivalentes en Bs</p>
 
         <button
           className="checkout-button"
           onClick={() => navigate("/checkout")}
         >
-          Finalizar compra
+          Continuar con el encargo
         </button>
 
         <button onClick={vaciarCarrito}>

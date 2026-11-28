@@ -1,6 +1,8 @@
 import { useParams } from "react-router-dom";
 import { useContext, useState } from "react";
 import "./ItemDetailContainer.css";
+import PreciosEncargo from "../components/PreciosEncargo";
+import { precios } from "../../functions/precios";
 import ItemCount from "../components/ItemCount";
 import { CartContext } from "../context/CartContext";
 
@@ -12,15 +14,19 @@ function ItemDetailContainer({ productos }) {
   const [numeroPersonalizado, setNumeroPersonalizado] = useState("");
   const [agregado, setAgregado] = useState(false);
 
-  const { agregarAlCarrito } = useContext(CartContext);
+  const { carrito, agregarAlCarrito } = useContext(CartContext);
 
   const producto = productos.find(
-    (producto) => String(producto.id) === String(id)
-  );
+    (producto) => producto.id === id
+  ) ?? productos.find((producto) => producto.idAnterior != null && String(producto.idAnterior) === id);
 
   if (!producto) {
     return <p className="error-message">Producto no encontrado.</p>;
   }
+
+  const capacidad = Math.max(0, Number(producto.stock ?? 0) - carrito.reduce(
+    (suma, item) => suma + (item.id === producto.id ? item.cantidad : 0), 0
+  ));
 
   const handleAgregarAlCarrito = (cantidad) => {
     if (!tallaSeleccionada) {
@@ -28,7 +34,7 @@ function ItemDetailContainer({ productos }) {
       return;
     }
 
-    if (dorsalSeleccionado === "personalizado" && (!nombrePersonalizado.trim() || !numeroPersonalizado.trim())) {
+    if (dorsalSeleccionado === "personalizado" && (!nombrePersonalizado.trim() || !/^\d{1,3}$/.test(numeroPersonalizado.trim()))) {
       alert("Por favor, completa el nombre y número para la personalización.");
       return;
     }
@@ -38,7 +44,7 @@ function ItemDetailContainer({ productos }) {
   equipo: producto.equipo,
   equipacion: producto.equipacion,
   temporada: producto.temporada,
-  precio: producto.precio,
+  precio: precios.USDT.unitario / 100,
   moneda: producto.moneda,
   imagen: producto.imagen,
   stock: producto.stock,
@@ -80,13 +86,8 @@ function ItemDetailContainer({ productos }) {
           {producto.equipacion} · {producto.temporada}
         </p>
 
-        <p className="product-detail-price">
-          ${producto.precio} {producto.moneda}
-        </p>
-
-        <p className="product-detail-deposit">
-          Inicial desde ${producto.inicialMinima} {producto.moneda}
-        </p>
+        <PreciosEncargo className="product-detail-deposit" />
+        <p>La inicial mínima aplica al encargo completo. Elige el medio de pago al confirmar el pedido.</p>
 
         <div className="jersey-number">
           <h3>Dorsal</h3>
@@ -109,6 +110,7 @@ function ItemDetailContainer({ productos }) {
               <input
                 id="custom-name"
                 type="text"
+                maxLength={50}
                 placeholder="Escribe el nombre"
                 value={nombrePersonalizado}
                 onChange={(e) => setNombrePersonalizado(e.target.value)}
@@ -117,7 +119,9 @@ function ItemDetailContainer({ productos }) {
               <label htmlFor="custom-number">Número</label>
               <input
                 id="custom-number"
-                type="number"
+                type="text"
+                inputMode="numeric"
+                maxLength={3}
                 placeholder="Ej: 10"
                 value={numeroPersonalizado}
                 onChange={(e) => setNumeroPersonalizado(e.target.value)}
@@ -142,16 +146,16 @@ function ItemDetailContainer({ productos }) {
           </div>
         </div>
 
-        {producto.stock > 0 && !agregado && (
+        {capacidad > 0 && !agregado && (
           <ItemCount
-            stock={producto.stock}
+            stock={capacidad}
             onAdd={handleAgregarAlCarrito}
           />
         )}
 
-        {producto.stock === 0 && (
+        {capacidad === 0 && !agregado && (
           <button type="button" disabled className="reserve-button">
-            No tenemos stock actualmente
+            {producto.stock > 0 ? "Cantidad máxima en el carrito" : "No disponible por encargo"}
           </button>
         )}
 

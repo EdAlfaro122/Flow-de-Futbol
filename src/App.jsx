@@ -7,27 +7,35 @@ import { useEffect, useState } from "react";
 import Footer from "./components/Footer";
 import ItemDetailContainer from "./pages/ItemDetailContainer";
 import Checkout from "./pages/Checkout";
+import AvisoTanda from "./components/AvisoTanda";
+import { useTanda } from "./firebase/tanda";
+import MiCuenta from "./pages/MiCuenta";
 import { collection, getDocs } from "firebase/firestore";
 import { ordenarCatalogo } from "./productosDestacados";
 import { db } from "./firebase/config";
 
 function App() {
+  const tanda = useTanda();
   const [productos, setProductos] = useState([]);
-  const [cargando, setCargando] = useState(true);
+  const [cargando, setCargando] = useState(Boolean(db));
+  const [error, setError] = useState(!db);
 
   useEffect(() => {
+    if (!db) return;
     const obtenerProductos = async () => {
       try {
         const consulta = await getDocs(collection(db, "productos"));
 
         const productosFirestore = consulta.docs.map((doc) => ({
-          id: doc.id,
           ...doc.data(),
+          idAnterior: doc.data().id,
+          id: doc.id,
         }));
 
         setProductos(ordenarCatalogo(productosFirestore));
       } catch (error) {
         console.error("Error al obtener productos:", error);
+        setError(true);
       } finally {
         setCargando(false);
       }
@@ -41,30 +49,24 @@ function App() {
       <Navbar />
 
       <main className="app-content">
-        {cargando ? (
-          <div className="loader-container">
-            <div className="loader"></div>
-            <p>Cargando productos...</p>
-          </div>
-        ) : (
-          <Routes>
-            <Route path="/" element={<Home productos={productos} />} />
-
-            <Route
-              path="/catalogo"
-              element={<ItemListContainer productos={productos} />}
-            />
-
-            <Route
-              path="/producto/:id"
-              element={<ItemDetailContainer productos={productos} />}
-            />
-
-            <Route path="/carrito" element={<Carrito />} />
-
-            <Route path="/checkout" element={<Checkout />} />
-          </Routes>
-        )}
+        <Routes>
+          <Route path="/" element={<Home productos={productos} aviso={<AvisoTanda tanda={tanda} />} />} />
+          <Route path="/catalogo" element={
+            cargando ? <p role="status">Cargando productos…</p> :
+              error ? <p role="alert">El catálogo está temporalmente fuera de servicio.</p> :
+                <><AvisoTanda tanda={tanda} /><ItemListContainer productos={productos} /></>
+          } />
+          <Route path="/producto/:id" element={
+            cargando ? <p role="status">Cargando producto…</p> :
+              <ItemDetailContainer productos={productos} />
+          } />
+          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/checkout" element={<Checkout tanda={tanda} />} />
+          <Route path="/mi-cuenta" element={<MiCuenta />} />
+          <Route path="/mi-cuenta/:id" element={<MiCuenta />} />
+          <Route path="/gestion" element={<MiCuenta gestion />} />
+          <Route path="/gestion/:id" element={<MiCuenta gestion />} />
+        </Routes>
       </main>
 
       <Footer />

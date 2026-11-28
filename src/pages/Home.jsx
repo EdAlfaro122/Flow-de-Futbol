@@ -2,16 +2,18 @@ import HeroCarousel from "../components/HeroCarousel";
 import ProductCard from "../components/ProductCard";
 import { Link } from "react-router-dom";
 
-function Home({ productos }) {
+function Home({ productos, aviso }) {
   return (
     <>
       <HeroCarousel />
+      {aviso}
 
       <section className="about-section">
         <h2>Flow de Fútbol</h2>
 
         <p>
-          La mejor calidad del país con solo $10 de inicial por tu camisa.
+          Todas las camisas se venden por encargo. La inicial mínima es el equivalente a $15 USD
+          en bolívares o 10 USDT por Binance. Consulta tu saldo y reporta abonos desde Mi cuenta.
           Envíos gratis en toda Venezuela.
         </p>
       </section>

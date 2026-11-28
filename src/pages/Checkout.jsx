@@ -1,185 +1,135 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
-import Swal from "sweetalert2";
-import { collection, addDoc } from "firebase/firestore";
-import { db } from "../firebase/config";
+import AvisoTanda from "../components/AvisoTanda";
+import Sesion from "../components/Sesion";
+import { centavos, llamar, nombreMedio, usd } from "../firebase/tienda";
+import { precios } from "../../functions/precios";
 import "./checkout.css";
 
-export default function Checkout() {
-  const { carrito, vaciarCarrito } = useContext(CartContext);
-  const [cargando, setCargando] = useState(false);
+function CrearEncargo({ carrito, vaciarCarrito }) {
+  const navigate = useNavigate();
+  const [medios, setMedios] = useState(null);
+  const [medio, setMedio] = useState("");
+  const [importe, setImporte] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const intento = useRef(null);
+  const unidades = carrito.reduce((suma, item) => suma + item.cantidad, 0);
+  const tarifa = precios[medio] ?? precios.USDT;
+  const total = unidades * tarifa.unitario;
+  const minimo = tarifa.inicial;
+  const formatearImporte = (monto) => medio === "USDT"
+    ? `${(monto / 100).toFixed(2)} USDT`
+    : `${usd(monto)} equivalentes en Bs`;
+  const montoInicial = centavos(importe);
+  const importeValido = medio && montoInicial >= minimo && montoInicial <= total;
 
-  const total = useMemo(() => {
-    return carrito.reduce(
-      (acumulado, producto) => acumulado + producto.precio * producto.cantidad,
-      0
-    );
-  }, [carrito]);
-
-  const iniciarCompra = async () => {
-    if (carrito.length === 0) {
-      Swal.fire("Carrito vacío", "No tienes productos para comprar", "warning");
-      return;
-    }
-
-    const resultado = await Swal.fire({
-      title: "Datos del comprador",
-      html: `
-        <input id="nombre" class="swal2-input" placeholder="Nombre completo">
-        <input id="email" type="email" class="swal2-input" placeholder="Correo electrónico">
-        <input id="telefono" type="tel" class="swal2-input" placeholder="Teléfono">
-      `,
-      confirmButtonText: "Continuar",
-      showCancelButton: true,
-      cancelButtonText: "Cancelar",
-      preConfirm: () => {
-        const nombre = Swal.getPopup().querySelector("#nombre").value.trim();
-        const email = Swal.getPopup().querySelector("#email").value.trim();
-        const telefono = Swal.getPopup().querySelector("#telefono").value.trim();
-
-        if (!nombre || !email || !telefono) {
-          Swal.showValidationMessage("Por favor, completa todos los campos");
-          return false;
-        }
-
-        return { nombre, email, telefono };
-      },
+  useEffect(() => {
+    let activo = true;
+    llamar("mediosDePago").then((opciones) => {
+      if (activo) setMedios(opciones);
+    }).catch(() => {
+      if (activo) setError("No se pudieron cargar los medios de pago. Recarga para volver a intentar.");
     });
+    return () => { activo = false; };
+  }, []);
 
-    if (!resultado.isConfirmed) return;
-
-    setCargando(true);
-
-    try {
-      const productosFiltrados = carrito.map(
-        ({
-          id,
-          equipo,
-          equipacion,
-          temporada,
-          precio,
-          cantidad,
-          talla,
-          dorsal,
-          nombrePersonalizado,
-          numeroPersonalizado,
-        }) => ({
-          id,
-          equipo,
-          equipacion,
-          temporada,
-          precio,
-          cantidad,
-          talla,
-          dorsal: dorsal || "Sin dorsal",
-          nombrePersonalizado: nombrePersonalizado || "",
-          numeroPersonalizado: numeroPersonalizado || "",
-        })
-      );
-
-      const orden = {
-        comprador: resultado.value,
-        productos: productosFiltrados,
-        total,
-        fecha: new Date(),
-      };
-
-      const docRef = await addDoc(collection(db, "ordenes"), orden);
-
-      vaciarCarrito();
-
-      await Swal.fire({
-        title: "¡Compra exitosa!",
-        text: `Tu número de orden es: ${docRef.id}`,
-        icon: "success",
-        confirmButtonText: "Aceptar",
-      });
-
-    } catch (error) {
-      console.error("Error al procesar la compra:", error);
-
-      Swal.fire(
-        "Error",
-        "No se pudo procesar tu pedido. Inténtalo de nuevo.",
-        "error"
-      );
-    } finally {
-      setCargando(false);
+  async function crear(event) {
+    event.preventDefault();
+    if (!importeValido || ocupado) return;
+    const datos = new FormData(event.currentTarget);
+    const solicitud = {
+      medio, montoInicial, nombre: datos.get("nombre"), telefono: datos.get("telefono"),
+      estadoEntrega: datos.get("estado"), ciudad: datos.get("ciudad"), direccion: datos.get("direccion"),
+      lineas: carrito.map(({ id, cantidad, talla, dorsal, nombrePersonalizado, numeroPersonalizado }) => ({
+        id: String(id), cantidad, talla, dorsal, nombrePersonalizado, numeroPersonalizado,
+      })),
+    };
+    const contenido = JSON.stringify(solicitud);
+    if (intento.current?.contenido !== contenido) {
+      intento.current = { contenido, clave: crypto.randomUUID() };
     }
-  };
+    setOcupado(true);
+    setError("");
+    try {
+      const pedido = await llamar("crearPedido", { ...solicitud, clave: intento.current.clave });
+      vaciarCarrito();
+      navigate(`/mi-cuenta/${pedido.id}`);
+    } catch (e) {
+      setError(e.message || "No se pudo crear el encargo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   return (
-    <main className="checkout">
-      <h1>Finalizar compra</h1>
-
-      {carrito.length === 0 ? (
-        <p className="checkout-vacio">
-          No hay productos en el carrito.
-        </p>
+    <section className="checkout-resumen">
+      <h2>Resumen de tu encargo</h2>
+      <ul className="checkout-productos">
+        {carrito.map((item, i) => (
+          <li className="checkout-producto" key={i}>
+            <div>
+              <strong>{item.equipo}</strong>
+              <p>{item.equipacion} · {item.temporada} · Talla {item.talla}</p>
+              <p>{item.dorsal === "personalizado" ? `${item.nombrePersonalizado} · #${item.numeroPersonalizado}` : item.dorsal}</p>
+            </div>
+            {medio && <span>{item.cantidad} × {formatearImporte(tarifa.unitario)}</span>}
+          </li>
+        ))}
+      </ul>
+      {medio ? (
+        <p><strong>Total del encargo {formatearImporte(total)}</strong></p>
       ) : (
-        <section className="checkout-resumen">
-          <h2>Resumen de tu pedido</h2>
-
-          <ul className="checkout-productos">
-            {carrito.map((producto, index) => (
-              <li
-                className="checkout-producto"
-                key={`${producto.id}-${index}`}
-              >
-                <div>
-                  <p className="checkout-producto-nombre">
-                    {producto.equipo}
-                  </p>
-
-                  <p className="checkout-producto-detalle">
-                    {producto.equipacion} · {producto.temporada}
-                  </p>
-
-                  <p className="checkout-producto-detalle">
-                    Talla: {producto.talla}
-                  </p>
-
-                  <p className="checkout-producto-detalle">
-                    Dorsal: {producto.dorsal || "Sin dorsal"}
-                  </p>
-
-                  {producto.dorsal === "personalizado" && (
-                    <>
-                      <p className="checkout-producto-detalle">
-                        Nombre: {producto.nombrePersonalizado}
-                      </p>
-
-                      <p className="checkout-producto-detalle">
-                        Número: {producto.numeroPersonalizado}
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                <div className="checkout-producto-detalle">
-                  {producto.cantidad} × ${producto.precio} USD
-                </div>
-
-                <strong>
-                  ${(producto.precio * producto.cantidad).toFixed(2)} USD
-                </strong>
-              </li>
-            ))}
-          </ul>
-
-          <div className="checkout-total">
-            <h3>Total a pagar: ${total.toFixed(2)} USD</h3>
-          </div>
-
-          <button
-            className="checkout-button"
-            onClick={iniciarCompra}
-            disabled={cargando}
-          >
-            {cargando ? "Procesando..." : "Confirmar y Pagar"}
-          </button>
-        </section>
+        <p>Totales por medio de pago: {usd(unidades * precios.USDT.unitario)} por USDT o el equivalente a {usd(unidades * precios.VES.unitario)} en Bs.</p>
       )}
-    </main>
+      <p>Inicial por encargo de {usd(precios.VES.inicial)} equivalentes en Bs o {precios.USDT.inicial / 100} USDT por Binance.</p>
+      {medios?.length > 0 ? (
+        <form className="tienda-form" onSubmit={crear}>
+          <label>Nombre completo<input className="form-control" name="nombre" required maxLength={100} autoComplete="name" /></label>
+          <label>Teléfono de contacto<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
+          <label>Estado de entrega<input className="form-control" name="estado" required maxLength={80} autoComplete="address-level1" /></label>
+          <label>Ciudad de entrega<input className="form-control" name="ciudad" required maxLength={80} autoComplete="address-level2" /></label>
+          <label>Dirección de entrega<textarea className="form-control" name="direccion" required maxLength={250} autoComplete="street-address" /></label>
+          <p>Usamos tus datos de contacto y dirección para gestionar y entregar tu encargo.</p>
+          <label>Medio de pago
+            <select className="form-select" required value={medio} onChange={(event) => {
+              setMedio(event.target.value);
+              const inicial = precios[event.target.value]?.inicial;
+              setImporte(inicial ? (inicial / 100).toFixed(2) : "");
+            }}>
+              <option value="">Selecciona un medio</option>
+              {medios.map((opcion) => <option key={opcion} value={opcion}>{nombreMedio[opcion]}</option>)}
+            </select>
+          </label>
+          {medio && (
+            <>
+              <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
+                <input className="form-control" type="number" inputMode="decimal" step="0.01"
+                  min={minimo / 100} max={total / 100} value={importe} required
+                  onChange={(event) => setImporte(event.target.value)} />
+              </label>
+              {total < minimo ? <p>El total del carrito es menor que la inicial de este medio.</p> :
+                <p>Mínimo {medio === "VES" ? usd(minimo) + " equivalentes en Bs" : `${minimo / 100} USDT`}. {importeValido && `Saldo después de confirmar la inicial ${formatearImporte(total - montoInicial)}.`}</p>}
+            </>
+          )}
+          <button className="btn btn-dark" disabled={ocupado || !importeValido}>{ocupado ? "Creando…" : "Crear encargo"}</button>
+        </form>
+      ) : !error && <p role="status">{medios ? "Los medios de pago aún no están habilitados." : "Cargando medios de pago…"}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
+    </section>
+  );
+}
+
+export default function Checkout({ tanda }) {
+  const { carrito, vaciarCarrito } = useContext(CartContext);
+  return (
+    <section className="checkout">
+      <h1>Hacer un encargo</h1>
+      <AvisoTanda tanda={tanda} />
+      {tanda?.cerrada ? <Link to="/mi-cuenta">Consultar mis encargos</Link> : carrito.length ? (
+        <Sesion>{() => <CrearEncargo carrito={carrito} vaciarCarrito={vaciarCarrito} />}</Sesion>
+      ) : <p>Tu carrito está vacío. <Link to="/catalogo">Ver catálogo</Link></p>}
+    </section>
   );
 }

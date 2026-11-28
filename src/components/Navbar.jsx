@@ -55,6 +55,10 @@ function Navbar() {
           </li>
 
           <li>
+            <NavLink to="/mi-cuenta" onClick={() => setMenuAbierto(false)}>Mi cuenta</NavLink>
+          </li>
+
+          <li>
             <CartWidget />
           </li>
 

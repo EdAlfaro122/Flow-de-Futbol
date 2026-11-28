@@ -1,0 +1,18 @@
+import { getAuth } from "firebase/auth";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import app from "./config";
+
+export const auth = app ? getAuth(app) : null;
+const funciones = app ? getFunctions(app) : null;
+
+export async function llamar(nombre, datos) {
+  if (!funciones) throw new Error("La tienda aún debe configurar Firebase.");
+  return (await httpsCallable(funciones, nombre)(datos)).data;
+}
+
+export const usd = (centavos) => `$${(centavos / 100).toFixed(2)} USD`;
+export const nombreMedio = { VES: "Bolívares (Bs)", USDT: "USDT por Binance" };
+
+export function centavos(valor) {
+  return /^\d+(\.\d{1,2})?$/.test(valor) ? Math.round(Number(valor) * 100) : NaN;
+}

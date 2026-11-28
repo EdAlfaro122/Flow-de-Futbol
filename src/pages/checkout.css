@@ -136,3 +136,58 @@
     margin-left: auto;
   }
 }
+
+.tienda-form, .cuenta-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.tienda-form {
+  max-width: 32rem;
+}
+
+.tienda-form button {
+  justify-self: start;
+}
+
+.tienda-form input, .tienda-form select {
+  margin-top: 0.35rem;
+}
+
+.sesion-barra, .sesion-acciones, .pedidos-fila, .saldos-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sesion-barra, .pedidos-fila, .saldos-pedido {
+  justify-content: space-between;
+}
+
+.sesion-barra, .saldos-pedido {
+  margin-bottom: 1rem;
+}
+
+.sesion-barra span, .instrucciones-pago {
+  overflow-wrap: anywhere;
+}
+
+.instrucciones-pago {
+  white-space: pre-wrap;
+}
+
+.saldos-pedido div {
+  background: #f5f5f5;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  flex: 1 1 9rem;
+}
+
+.saldos-pedido dd {
+  margin: 0;
+}
+
+.historial-abonos {
+  margin-top: 1.5rem;
+}

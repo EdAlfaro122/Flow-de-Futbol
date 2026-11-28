@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verificado() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function tienda() {
+      return verificado() && request.auth.token.admin == true;
+    }
+    match /configuracionPublica/tanda {
+      allow get: if true;
+    }
+    match /productos/{id} {
+      allow read: if true;
+    }
+    match /perfiles/{uid} {
+      allow get: if verificado() && request.auth.uid == uid;
+    }
+    match /pedidos/{id} {
+      allow read: if verificado() && (resource.data.uid == request.auth.uid || tienda());
+      match /abonos/{abono} {
+        allow read: if verificado() && (tienda() ||
+          get(/databases/$(database)/documents/pedidos/$(id)).data.uid == request.auth.uid);
+      }
+    }
+  }
+}

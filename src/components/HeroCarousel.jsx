@@ -10,7 +10,7 @@ function HeroCarousel() {
   );
 
   useEffect(() => {
-    const carousel = new Carousel(element.current, { interval: 5000, pause: false });
+    const carousel = new Carousel(element.current, { interval: 3000, pause: false });
     instance.current = carousel;
     return () => carousel.dispose();
   }, []);

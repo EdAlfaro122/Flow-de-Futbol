@@ -10,8 +10,10 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
-const app = initializeApp(firebaseConfig);
+const app = firebaseConfig.apiKey && firebaseConfig.projectId
+  ? initializeApp(firebaseConfig)
+  : null;
 
-export const db = getFirestore(app);
+export const db = app ? getFirestore(app) : null;
 
 export default app;

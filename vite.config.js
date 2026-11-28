@@ -1,7 +1,8 @@
-import { defineConfig } from "vite";
+import process from "node:process";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
-  plugins: [react()],
-  base: "/Flow-de-Futbol/",
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  return { plugins: [react()], base: env.VITE_BASE_PATH || "/Flow-de-Futbol/" };
 });
