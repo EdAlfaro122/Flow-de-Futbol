@@ -33,8 +33,9 @@ service cloud.firestore {
         && d.montoInicial is int && d.montoInicial >= d.inicial && d.montoInicial <= d.total
         && d.comprador.keys().hasOnly(['email', 'nombre', 'telefono']) && d.comprador.email == request.auth.token.email
         && texto(d.comprador.nombre, 100) && texto(d.comprador.telefono, 30)
-        && d.entrega.keys().hasOnly(['estado', 'ciudad', 'direccion'])
-        && texto(d.entrega.estado, 80) && texto(d.entrega.ciudad, 80) && texto(d.entrega.direccion, 250)
+        && ((d.entrega.keys().hasOnly(['metodo']) && d.entrega.metodo in ['mrw', 'retiro'])
+          || (d.entrega.keys().hasOnly(['estado', 'ciudad', 'direccion'])
+            && texto(d.entrega.estado, 80) && texto(d.entrega.ciudad, 80) && texto(d.entrega.direccion, 250)))
         && d.productos is list && d.productos.size() >= 1 && d.productos.size() <= 30;
     }
     function siguienteEstado(antes, despues) {

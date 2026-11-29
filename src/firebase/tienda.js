@@ -12,6 +12,10 @@ export async function llamar(nombre, datos) {
 
 export const usd = (centavos) => `$${(centavos / 100).toFixed(2)} USD`;
 export const nombreMedio = { VES: "Bolívares (Bs)", USDT: "USDT por Binance" };
+export const metodosEntrega = {
+  mrw: "Envío por MRW (gratis)",
+  retiro: "Retiro en Caracas",
+};
 
 export function centavos(valor) {
   return /^\d+(\.\d{1,2})?$/.test(valor) ? Math.round(Number(valor) * 100) : NaN;

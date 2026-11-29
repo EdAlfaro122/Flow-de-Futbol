@@ -1,9 +1,11 @@
 import "./Footer.css";
+import { Link } from "react-router-dom";
 
 function Footer() {
   return (
     <footer className="footer">
       <p>Todos los derechos reservados © 2026 Flow de Fútbol</p>
+      <p><Link to="/condiciones">Compra y privacidad</Link></p>
 
       <div className="footer-socials">
   <a href="https://www.instagram.com/flowdefutbol/" target="_blank" rel="noopener noreferrer">

@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import Sesion from "../components/Sesion";
 import { fechaEntrega } from "../firebase/tanda";
 import { db } from "../firebase/config";
-import { centavos, llamar, nombreMedio, usd } from "../firebase/tienda";
+import { centavos, llamar, metodosEntrega, nombreMedio, usd } from "../firebase/tienda";
 import { descargarComprobante } from "../firebase/pedidosSpark";
 import "./checkout.css";
 
@@ -171,7 +171,9 @@ function DetallePedido({ id, admin }) {
         <p>Entrega estimada el {fechaEntrega(orden.entregaEstimada.toMillis())}.</p>
       )}
       {orden.entrega && (
-        <p>Entrega en {orden.entrega.direccion}, {orden.entrega.ciudad}, {orden.entrega.estado}</p>
+        <p>{orden.entrega.metodo
+          ? metodosEntrega[orden.entrega.metodo]
+          : `Entrega en ${orden.entrega.direccion}, ${orden.entrega.ciudad}, ${orden.entrega.estado}`}</p>
       )}
       <ul>
         {orden.productos.map((item, i) => (

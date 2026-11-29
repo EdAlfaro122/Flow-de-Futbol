@@ -6,7 +6,7 @@ import AvisoTanda from "../components/AvisoTanda";
 import Sesion from "../components/Sesion";
 import { db } from "../firebase/config";
 import { prepararComprobante, referenciaPedido, guardarPedido } from "../firebase/pedidosSpark";
-import { centavos, nombreMedio } from "../firebase/tienda";
+import { centavos, metodosEntrega, nombreMedio } from "../firebase/tienda";
 import { inicialMinima, precios } from "../../functions/precios";
 import "./checkout.css";
 
@@ -17,6 +17,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   const unidades = carrito.reduce((suma, item) => suma + item.cantidad, 0);
   const minimo = tarifa ? inicialMinima(medio, unidades) : 0;
   const [importe, setImporte] = useState(minimo ? (minimo / 100).toFixed(2) : "");
+  const [metodoEntrega, setMetodoEntrega] = useState("");
   const [captura, setCaptura] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -39,17 +40,20 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   });
   const monto = (cent) => `${formato(Math.round(cent * tasa))} ${medio === "VES" ? "Bs" : "USDT"}`;
+  const monedaInicial = medio === "VES" ? "USD equivalentes" : "USDT";
+  const ayudaInicial = `Selecciona una inicial de al menos ${formato(minimo)} ${monedaInicial}.`;
 
   async function crear(event) {
     event.preventDefault();
-    if (envio.current || !valido || !captura || !habilitado || tanda.cerrada) return;
+    if (envio.current || !valido || !Object.hasOwn(metodosEntrega, metodoEntrega) ||
+      !captura || !habilitado || tanda.cerrada) return;
     const datos = new FormData(event.currentTarget);
     const pedido = {
       uid: user.uid, medio, total, unidades, inicial: minimo, montoInicial: inicial,
       abonado: 0, estado: "Inicial en revisión", flujo: "spark", correoPendiente: true,
       tasa, entregaEstimada: tanda.entrega,
       comprador: { email: user.email, nombre: datos.get("nombre").trim(), telefono: datos.get("telefono").trim() },
-      entrega: { estado: datos.get("estado").trim(), ciudad: datos.get("ciudad").trim(), direccion: datos.get("direccion").trim() },
+      entrega: { metodo: metodoEntrega },
       productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, nombrePersonalizado, numeroPersonalizado }) => ({
         id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal,
         cantidad, precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
@@ -87,20 +91,30 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
           <p className="instrucciones-pago">{pago.instrucciones}</p>
           <label>Nombre completo<input className="form-control" name="nombre" required maxLength={100} autoComplete="name" /></label>
           <label>Teléfono<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
-          <label>Estado de entrega<input className="form-control" name="estado" required maxLength={80} /></label>
-          <label>Ciudad<input className="form-control" name="ciudad" required maxLength={80} /></label>
-          <label>Dirección<textarea className="form-control" name="direccion" required maxLength={250} /></label>
+          <label>Método de entrega
+            <select className="form-select" name="metodoEntrega" value={metodoEntrega} required
+              onChange={(event) => setMetodoEntrega(event.target.value)}>
+              <option value="" disabled>Selecciona un método</option>
+              {Object.entries(metodosEntrega).map(([valor, nombre]) => (
+                <option key={valor} value={valor}>{nombre}</option>
+              ))}
+            </select>
+          </label>
           <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
             <input className="form-control" type="number" inputMode="decimal" step="0.01"
               min={minimo / 100} max={total / 100} value={importe} required
+              aria-describedby="checkout-inicial-ayuda" aria-invalid={!valido}
               onChange={(event) => setImporte(event.target.value)} />
           </label>
-          {valido && <p>Transfiere {monto(inicial)} y adjunta la captura. La tienda revisará el comprobante.</p>}
+          <p id="checkout-inicial-ayuda" aria-live="polite" className={valido ? undefined : "text-danger"}>
+            {inicial > total ? `La inicial no puede superar ${formato(total)} ${monedaInicial}.` : ayudaInicial}
+          </p>
+          {valido && <p>Transfiere {monto(inicial)} y adjunta la captura. Revisaremos tu comprobante.</p>}
           <label>Captura del pago
             <input className="form-control" type="file" accept="image/jpeg,image/png,image/webp" required
               onChange={(event) => setCaptura(event.target.files[0] ?? null)} />
           </label>
-          <button className="btn btn-dark" disabled={ocupado || !valido || !captura}>
+          <button className="btn btn-dark" disabled={ocupado || !valido || !metodoEntrega || !captura}>
             {ocupado ? "Guardando…" : "Finalizar encargo"}
           </button>
         </form>
@@ -117,6 +131,7 @@ export default function Checkout({ tanda }) {
   return (
     <section className="checkout">
       <h1>Hacer un encargo</h1>
+      <p><Link to="/condiciones">Consulta las condiciones de compra y privacidad antes de pagar</Link>.</p>
       <AvisoTanda tanda={tanda} />
       {!carrito.length ? <p>Tu carrito está vacío. <Link to="/catalogo">Ver catálogo</Link></p> :
         !tanda || tanda.cerrada ? <p>El checkout abre cuando haya una tanda con fecha de entrega vigente.</p> : (

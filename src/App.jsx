@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Footer from "./components/Footer";
 import ItemDetailContainer from "./pages/ItemDetailContainer";
 import Checkout from "./pages/Checkout";
+import Condiciones from "./pages/Condiciones";
 import AvisoTanda from "./components/AvisoTanda";
 import { useTanda } from "./firebase/tanda";
 import MiCuenta from "./pages/MiCuenta";
@@ -62,6 +63,7 @@ function App() {
           } />
           <Route path="/carrito" element={<Carrito tanda={tanda} />} />
           <Route path="/checkout" element={<Checkout tanda={tanda} />} />
+          <Route path="/condiciones" element={<Condiciones />} />
           <Route path="/mi-cuenta" element={<MiCuenta />} />
           <Route path="/mi-cuenta/:id" element={<MiCuenta />} />
           <Route path="/gestion" element={<MiCuenta gestion />} />
