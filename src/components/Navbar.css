@@ -31,7 +31,6 @@
 .navbar-menu {
   display: flex;
   align-items: center;
-  flex: 1;
   gap: 24px;
   margin: 0;
   padding: 0;
@@ -46,13 +45,6 @@
 
 .navbar-menu a:hover {
   opacity: 0.8;
-}
-
-.navbar-actions {
-  margin-inline-start: auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(4px, 1.5vw, 18px);
 }
 
 .navbar-account,
@@ -91,13 +83,6 @@
 
   .navbar-mobile-label {
     display: inline;
-  }
-
-  .navbar-actions {
-    margin-inline-start: 0;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 20px;
   }
 
   .menu-button {

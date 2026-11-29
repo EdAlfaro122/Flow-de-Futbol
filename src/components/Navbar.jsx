@@ -44,7 +44,8 @@ function Navbar() {
         <ul id="navbar-menu" className={`navbar-menu ${menuAbierto ? "menu-abierto" : ""}`}>
           <li><NavLink to="/" onClick={() => setMenuAbierto(false)}>Inicio</NavLink></li>
           <li><NavLink to="/catalogo" onClick={() => setMenuAbierto(false)}>Catálogo</NavLink></li>
-          <li className="navbar-actions">
+          <li><CartWidget onClick={() => setMenuAbierto(false)} /></li>
+          <li>
             <NavLink to="/mi-cuenta" className="navbar-account" aria-label="Mis pedidos"
               title="Mis pedidos" onClick={() => setMenuAbierto(false)}>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
@@ -54,7 +55,6 @@ function Navbar() {
               </svg>
               <span className="navbar-mobile-label">Mis pedidos</span>
             </NavLink>
-            <CartWidget onClick={() => setMenuAbierto(false)} />
           </li>
         </ul>
 
