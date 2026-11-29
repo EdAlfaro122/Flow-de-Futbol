@@ -107,9 +107,9 @@ function Carrito({ tanda }) {
         <p>{usd(precios.USDT.unitario * unidades)} por USDT</p>
         <p>{usd(precios.VES.unitario * unidades)} Bs BCV</p>
 
-        <label>Medio y moneda de pago
+        <label>Moneda de pago
           <select className="form-select" value={medio} onChange={(event) => setMedio(event.target.value)}>
-            <option value="">Elige cómo pagar</option>
+            <option value="">Cómo pagar</option>
             <option value="USDT">USDT (Binance)</option>
             <option value="VES">Pago móvil (Bs)</option>
           </select>
