@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { CartContext } from "../context/CartContext";
 import { Link } from "react-router-dom";
 
-function CartWidget() {
+function CartWidget({ onClick }) {
   const { carrito } = useContext(CartContext);
 
   const totalUnidades = carrito.reduce(
@@ -11,8 +11,9 @@ function CartWidget() {
   );
 
   return (
-    <Link to="/carrito" className="cart-widget" aria-label={`Mi carrito, ${totalUnidades} artículos`}>
-        🛒 {totalUnidades}
+    <Link to="/carrito" className="cart-widget" onClick={onClick} aria-label={`Mi carrito, ${totalUnidades} artículos`}>
+      <span className="navbar-mobile-label">Carrito</span>
+      <span aria-hidden="true">🛒 {totalUnidades}</span>
     </Link>
   );
 }

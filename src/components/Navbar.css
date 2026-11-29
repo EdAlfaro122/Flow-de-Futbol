@@ -9,7 +9,7 @@
 .navbar-container {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: clamp(20px, 3vw, 40px);
   width: 90%;
   max-width: 1200px;
   margin: 0 auto;
@@ -31,7 +31,8 @@
 .navbar-menu {
   display: flex;
   align-items: center;
-  gap: 30px;
+  flex: 1;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -48,6 +49,7 @@
 }
 
 .navbar-actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: clamp(4px, 1.5vw, 18px);
@@ -60,14 +62,19 @@
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
+  gap: 8px;
   white-space: nowrap;
   color: white;
   text-decoration: none;
   font-weight: 600;
 }
 
+.navbar-mobile-label,
 .menu-button {
   display: none;
+}
+
+.menu-button {
   border: none;
   background: none;
   color: white;
@@ -78,7 +85,19 @@
 @media (max-width: 767px) {
   .navbar-container {
     width: 100%;
+    justify-content: space-between;
     padding: 15px 20px;
+  }
+
+  .navbar-mobile-label {
+    display: inline;
+  }
+
+  .navbar-actions {
+    margin-inline-start: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
   }
 
   .menu-button {
