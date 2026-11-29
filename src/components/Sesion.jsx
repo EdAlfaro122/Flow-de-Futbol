@@ -1,25 +1,16 @@
-import { useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import {
-  createUserWithEmailAndPassword, onIdTokenChanged, reload, sendEmailVerification,
+  createUserWithEmailAndPassword, reload, sendEmailVerification,
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from "firebase/auth";
 import { auth } from "../firebase/tienda";
+import { CartContext } from "../context/CartContext";
 
-export default function Sesion({ children }) {
-  const [sesion, setSesion] = useState(null);
-  const [modo, setModo] = useState("entrar");
+export default function Sesion({ children, modoInicial = "entrar" }) {
+  const { sesion } = useContext(CartContext);
+  const [modo, setModo] = useState(modoInicial);
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
-
-  useEffect(() => {
-    if (!auth) return;
-    return onIdTokenChanged(auth, async (user) => {
-      const token = await user?.getIdTokenResult().catch(() => null);
-      if (auth.currentUser === user) {
-        setSesion({ user, verificado: token?.claims.email_verified === true, admin: token?.claims.admin === true });
-      }
-    });
-  }, []);
 
   async function ejecutar(accion) {
     setMensaje("");

@@ -1,6 +1,7 @@
-import { useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useContext, useState } from "react";
 import "./ItemDetailContainer.css";
+import Sesion from "../components/Sesion";
 import PreciosEncargo from "../components/PreciosEncargo";
 import { precios } from "../../functions/precios";
 import ItemCount from "../components/ItemCount";
@@ -8,13 +9,18 @@ import { CartContext } from "../context/CartContext";
 
 function ItemDetailContainer({ productos }) {
   const { id } = useParams();
+  const ubicacion = useLocation();
+  const navigate = useNavigate();
+  const pendiente = ubicacion.state?.seleccionCarrito;
+  const guardarPendiente = (seleccionCarrito) =>
+    navigate(ubicacion.pathname + ubicacion.search, { replace: true, state: { seleccionCarrito } });
   const [dorsalSeleccionado, setDorsalSeleccionado] = useState("");
   const [tallaSeleccionada, setTallaSeleccionada] = useState("");
   const [nombrePersonalizado, setNombrePersonalizado] = useState("");
   const [numeroPersonalizado, setNumeroPersonalizado] = useState("");
   const [agregado, setAgregado] = useState(false);
 
-  const { carrito, agregarAlCarrito } = useContext(CartContext);
+  const { carrito, sesion, agregarAlCarrito } = useContext(CartContext);
 
   const producto = productos.find(
     (producto) => producto.id === id
@@ -64,9 +70,33 @@ function ItemDetailContainer({ productos }) {
       : "",
 };
 
+    if (!sesion?.verificado) {
+      guardarPendiente(nuevoProducto);
+      return;
+    }
     agregarAlCarrito(nuevoProducto);
     setAgregado(true);
   };
+
+  if (pendiente?.id === producto.id) {
+    return (
+      <main className="checkout">
+        <h1>Guarda tu selección</h1>
+        <p>{pendiente.cantidad} × {producto.equipo} · Talla {pendiente.talla}</p>
+        <p>Crea una cuenta o inicia sesión para añadir tu selección al carrito.</p>
+        <Sesion modoInicial="crear">{() => (
+          <button type="button" className="btn btn-dark" disabled={capacidad < pendiente.cantidad}
+            onClick={() => {
+              agregarAlCarrito({ ...pendiente, stock: producto.stock });
+              navigate("/carrito", { replace: true });
+            }}>
+            {capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir y ver carrito"}
+          </button>
+        )}</Sesion>
+        <button type="button" className="btn btn-link" onClick={() => guardarPendiente(null)}>Volver a la camiseta</button>
+      </main>
+    );
+  }
 
   return (
     <main className="product-detail">

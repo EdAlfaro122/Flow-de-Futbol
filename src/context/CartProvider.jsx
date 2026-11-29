@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { onIdTokenChanged } from "firebase/auth";
+import { auth } from "../firebase/tienda";
 import { CartContext } from "./CartContext";
 
-function leerCarrito() {
+function leerCarrito(uid) {
+  if (!uid) return [];
   try {
-    const guardado = JSON.parse(sessionStorage.getItem("flow-carrito"));
+    const guardado = JSON.parse(localStorage.getItem(`flow-carrito:${uid}`) ?? sessionStorage.getItem("flow-carrito"));
     return Array.isArray(guardado) ? guardado : [];
   } catch {
     return [];
@@ -17,15 +20,40 @@ function mismaLinea(a, b) {
 }
 
 export function CartProvider({ children }) {
-  const [carrito, setCarrito] = useState(leerCarrito);
+  const [sesion, setSesion] = useState(null);
 
   useEffect(() => {
+    if (!auth) return;
+    let activo = true;
+    const cancelar = onIdTokenChanged(auth, async (user) => {
+      const token = await user?.getIdTokenResult().catch(() => null);
+      if (activo && auth.currentUser === user) {
+        setSesion({ user, verificado: token?.claims.email_verified === true, admin: token?.claims.admin === true });
+      }
+    });
+    return () => { activo = false; cancelar(); };
+  }, []);
+
+  const uid = sesion?.verificado ? sesion.user.uid : null;
+  const [cuenta, setCuenta] = useState({ uid: null, carrito: [] });
+  if (cuenta.uid !== uid) setCuenta({ uid, carrito: leerCarrito(uid) });
+  const carrito = cuenta.carrito;
+  const setCarrito = (actualizar) => {
+    if (!uid) return;
+    setCuenta((actual) => actual.uid === uid ? {
+      uid, carrito: typeof actualizar === "function" ? actualizar(actual.carrito) : actualizar,
+    } : actual);
+  };
+
+  useEffect(() => {
+    if (!cuenta.uid) return;
     try {
-      sessionStorage.setItem("flow-carrito", JSON.stringify(carrito));
+      localStorage.setItem(`flow-carrito:${cuenta.uid}`, JSON.stringify(cuenta.carrito));
+      sessionStorage.removeItem("flow-carrito");
     } catch {
       // El carrito sigue disponible en memoria.
     }
-  }, [carrito]);
+  }, [cuenta]);
 
   function agregarAlCarrito(producto) {
     setCarrito((actual) => {
@@ -61,7 +89,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider value={{
-      carrito, agregarAlCarrito, eliminarDelCarrito, incrementarCantidad, decrementarCantidad,
+      carrito, sesion, agregarAlCarrito, eliminarDelCarrito, incrementarCantidad, decrementarCantidad,
       vaciarCarrito: () => setCarrito([]),
     }}>
       {children}
