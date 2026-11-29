@@ -105,12 +105,12 @@ function Carrito({ tanda }) {
       <div className="carrito-total">
         <h2>Total del carrito</h2>
         <p>{usd(precios.USDT.unitario * unidades)} por USDT</p>
-        <p>{usd(precios.VES.unitario * unidades)} equivalentes en Bs</p>
+        <p>{usd(precios.VES.unitario * unidades)} Bs BCV</p>
 
         <label>Medio y moneda de pago
           <select className="form-select" value={medio} onChange={(event) => setMedio(event.target.value)}>
             <option value="">Elige cómo pagar</option>
-            <option value="USDT">USDT por Binance (precio en USD)</option>
+            <option value="USDT">USDT (Binance)</option>
             <option value="VES">Pago móvil (Bs)</option>
           </select>
         </label>
@@ -122,7 +122,7 @@ function Carrito({ tanda }) {
           className="checkout-button"
           onClick={() => navigate(`/checkout?medio=${medio}`)}
         >
-          Continuar con el encargo
+          Ir a pagar
         </button>
 
         <button onClick={vaciarCarrito}>
