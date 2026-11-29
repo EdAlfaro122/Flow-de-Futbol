@@ -13,7 +13,7 @@ function Home({ productos, aviso }) {
 
         <p>
           Todas las camisas se venden por encargo. La inicial mínima es el equivalente a $15 USD
-          en bolívares o 10 USDT por Binance. Consulta tu saldo y reporta abonos desde Mi cuenta.
+          en bolívares por camiseta o 10 USDT por encargo con Binance. Consulta tu saldo y reporta abonos desde Mi cuenta.
           Envíos gratis en toda Venezuela.
         </p>
       </section>

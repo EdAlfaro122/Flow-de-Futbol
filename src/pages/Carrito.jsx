@@ -1,11 +1,13 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
 import { useNavigate } from "react-router-dom";
-import { precios } from "../../functions/precios";
+import { inicialMinima, precios } from "../../functions/precios";
 import { usd } from "../firebase/tienda";
+import AvisoTanda from "../components/AvisoTanda";
 import "./carrito.css";
 
-function Carrito() {
+function Carrito({ tanda }) {
+  const [medio, setMedio] = useState("");
   const navigate = useNavigate();
 
   const {
@@ -21,6 +23,9 @@ function Carrito() {
   return (
     <main className="carrito">
   <h1>Mi carrito</h1>
+  <p>Todas las camisetas se venden por encargo.</p>
+  <AvisoTanda tanda={tanda} />
+  {!tanda && <p>La próxima fecha estimada se anunciará al abrir la tanda.</p>}
 
   {carrito.length === 0 ? (
     <p className="carrito-vacio">Tu carrito está vacío.</p>
@@ -102,9 +107,20 @@ function Carrito() {
         <p>{usd(precios.USDT.unitario * unidades)} por USDT</p>
         <p>{usd(precios.VES.unitario * unidades)} equivalentes en Bs</p>
 
+        <label>Medio y moneda de pago
+          <select className="form-select" value={medio} onChange={(event) => setMedio(event.target.value)}>
+            <option value="">Elige cómo pagar</option>
+            <option value="USDT">USDT por Binance (precio en USD)</option>
+            <option value="VES">Pago móvil (Bs)</option>
+          </select>
+        </label>
+        {medio && <p>Inicial mínima {medio === "VES"
+          ? `equivalente a ${usd(inicialMinima(medio, unidades))} en Bs`
+          : `${inicialMinima(medio, unidades) / 100} USDT`}</p>}
         <button
+          disabled={!medio || !tanda || tanda.cerrada}
           className="checkout-button"
-          onClick={() => navigate("/checkout")}
+          onClick={() => navigate(`/checkout?medio=${medio}`)}
         >
           Continuar con el encargo
         </button>

@@ -14,6 +14,16 @@ npm run dev
 
 El frontend usa `VITE_BASE_PATH=/` para un dominio raíz o Firebase Hosting. El valor predeterminado sin configuración conserva la ruta del proyecto en GitHub Pages. Firebase Hosting incluye la regla para abrir rutas como `/mi-cuenta` directamente.
 
+## Lanzamiento con Spark
+
+El checkout Spark guarda el pedido y su comprobante juntos en Firestore. Requiere una cuenta con correo verificado y una tanda con fecha de cierre futura. Los comprobantes se comprimen en el navegador y se guardan aparte del resumen del pedido. Solo el cliente propietario y la tienda pueden descargarlos.
+
+En `configuracionPublica/pagos`, configura los mapas `VES` y `USDT`. Cada mapa tiene `activo` (booleano) e `instrucciones` (texto con los datos de cobro). `VES` también tiene `tasaBsPorUsd` (número). Para actualizar la tasa, consulta el dólar BCV vigente y guarda el valor exacto en `tasaBsPorUsd`. El pedido conserva la tasa aplicada. La configuración anterior en `configuracion/pagos` se usa para el flujo con Cloud Functions.
+
+Desde Gestión, verifica que las cantidades y el importe correspondan al encargo, coteja la captura con la operación recibida y confirma la inicial. Puedes registrar el saldo completo cuando la tienda lo reciba y actualizar el estado del pedido. El correo automático requiere un servicio de envío con credenciales de servidor y todavía no está conectado.
+
+Antes de publicar, prueba las reglas con dos clientes y un administrador. Comprueba que ningún cliente pueda ver pedidos o comprobantes de otra cuenta, registrar un pedido sin comprobante o marcar un pago como recibido. Revisa las reglas de las colecciones existentes antes de desplegar y verifica el envío de ambas confirmaciones con el servicio elegido.
+
 ## Configurar Firebase
 
 1. Selecciona el proyecto donde ya vive el catálogo y registra la app web. Activa Authentication con correo y contraseña, y verifica los dominios autorizados y las plantillas de verificación y recuperación. Usa un proyecto de pruebas separado antes de tocar producción.
@@ -36,7 +46,7 @@ Crea `configuracionPublica/tanda` en Firestore con dos campos de tipo **timestam
 
 ## Pagos y operación
 
-- En el checkout el cliente elige la inicial entre el mínimo del método y el total del pedido. Esa cifra se precarga al reportar el primer abono, donde el cliente puede ajustarla dentro del mismo rango. La inicial mínima se aplica al encargo completo. Son $15 USD equivalentes en Bs o 10 USDT. El método y, para Bs, la tasa configurada se fijan al crear el encargo y se aplican también a sus abonos. La tarifa es de 45 USDT por camisa para Binance o el equivalente a 55 USD en bolívares. La política de precios para encargos nuevos se aplica en el checkout y en Cloud Functions.
+- En el checkout el cliente elige la inicial entre el mínimo del método y el total del pedido. Esa cifra se precarga al reportar el primer abono, donde el cliente puede ajustarla dentro del mismo rango. La inicial mínima equivale a $15 USD en Bs por camiseta o 10 USDT por encargo. El método y, para Bs, la tasa configurada se fijan al crear el encargo y se aplican también a sus abonos. La tarifa es de 45 USDT por camisa para Binance o el equivalente a 55 USD en bolívares. La política de precios para encargos nuevos se aplica en el checkout y en Cloud Functions.
 - El cliente elige el importe, consulta el monto exacto en la moneda del pedido, hace la operación por fuera y reporta la referencia en su cuenta. La tienda coteja la referencia con un ingreso real en el panel de gestión. El saldo baja al confirmar el abono. Se admite un abono en revisión por pedido. Las referencias ya confirmadas quedan reservadas.
 - El administrador puede avanzar el estado del encargo desde la confirmación de la inicial hasta la entrega. El sistema exige que el saldo esté cubierto antes de marcarlo como enviado.
 - Firestore guarda la autorización comercial en `perfiles/{uid}` cuando el cliente cambia la casilla de su cuenta. El envío de campañas requerirá una herramienta de email marketing que respete esa preferencia, sincronice las bajas y tenga configurado el dominio remitente.
@@ -46,3 +56,9 @@ Crea `configuracionPublica/tanda` en Firestore con dos campos de tipo **timestam
 Confirma la política de entrega, tiempos, cancelaciones y devoluciones. Publica el aviso de privacidad, añade un canal de soporte y decide cómo se corregirán los casos de pagos duplicados, diferencias de importe o cambios de moneda. Valida los datos de cobro con la persona responsable del comercio.
 
 Prueba registro, verificación, recuperación y acceso desde otro dispositivo. Con dos cuentas de cliente, comprueba que cada una solo vea sus pedidos. Prueba ambos mínimos y su rechazo por debajo del umbral, la confirmación de la inicial, un abono adicional, el rechazo de una referencia, los permisos de gestión y el estado de entrega. Verifica estas rutas en móvil y desde el dominio público con HTTPS. Revisa el catálogo de producción antes de habilitar cobros. Las futuras secciones pueden incorporarse sobre el catálogo y el mismo modelo de pedidos.
+
+### Confirmaciones por Gmail con Spark
+
+El código en `integraciones/correo` se instala como un proyecto privado de Google Apps Script propiedad de `flowdefutbol@gmail.com`. Copia `Code.gs` y el manifiesto `appsscript.json`. Configura la propiedad `AVISOS_TIENDA` con el correo que recibe las copias. La cuenta que instala el disparador necesita acceso IAM para leer los pedidos y actualizar el estado del envío en Firestore. Ejecuta `instalarEnvio` con la cuenta remitente, autoriza el acceso a Firestore y el envío de correo. El disparador se ejecuta cada cinco minutos.
+
+Después de probar las reglas de Spark, crea un pedido de prueba con una cuenta verificada y comprueba los dos mensajes y el estado del envío. El script consulta solo los pedidos pendientes. Envía un resumen y mantiene el comprobante en Mi cuenta y Gestión. Si Gmail acepta un correo y Firestore falla justo al registrar el envío, un reintento puede duplicarlo.

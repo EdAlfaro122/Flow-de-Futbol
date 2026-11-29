@@ -47,7 +47,20 @@
   opacity: 0.8;
 }
 
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1.5vw, 18px);
+}
+
+.navbar-account,
 .cart-widget {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
   color: white;
   text-decoration: none;
   font-weight: 600;
@@ -70,6 +83,8 @@
 
   .menu-button {
     display: block;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .navbar-menu {

@@ -10,14 +10,81 @@ service cloud.firestore {
     match /configuracionPublica/tanda {
       allow get: if true;
     }
+    match /configuracionPublica/pagos {
+      allow get: if verificado() && (resource.data.VES.activo == true || resource.data.USDT.activo == true);
+    }
+    function texto(valor, maximo) {
+      return valor is string && valor.size() > 0 && valor.size() <= maximo;
+    }
+    function pedidoNuevo(d) {
+      let tanda = get(/databases/$(database)/documents/configuracionPublica/tanda).data;
+      let config = get(/databases/$(database)/documents/configuracionPublica/pagos).data;
+      return d.keys().hasOnly(['uid', 'flujo', 'medio', 'tasa', 'unidades', 'total', 'inicial',
+        'montoInicial', 'abonado', 'estado', 'fecha', 'entregaEstimada', 'comprador', 'entrega', 'productos', 'correoPendiente'])
+        && d.uid == request.auth.uid && d.flujo == 'spark' && d.fecha == request.time
+        && d.estado == 'Inicial en revisión' && d.abonado == 0 && d.correoPendiente == true
+        && request.time < tanda.cierre && tanda.entrega > tanda.cierre && d.entregaEstimada == tanda.entrega
+        && d.unidades is int && d.unidades >= 1 && d.unidades <= 300
+        && ((d.medio == 'VES' && config.VES.activo == true && d.tasa == config.VES.tasaBsPorUsd
+          && d.total == d.unidades * 5500 && d.inicial == d.unidades * 1500)
+          || (d.medio == 'USDT' && config.USDT.activo == true && d.tasa == 1
+          && d.total == d.unidades * 4500 && d.inicial == 1000))
+        && d.tasa is number && d.tasa > 0 && d.tasa <= 10000000
+        && d.montoInicial is int && d.montoInicial >= d.inicial && d.montoInicial <= d.total
+        && d.comprador.keys().hasOnly(['email', 'nombre', 'telefono']) && d.comprador.email == request.auth.token.email
+        && texto(d.comprador.nombre, 100) && texto(d.comprador.telefono, 30)
+        && d.entrega.keys().hasOnly(['estado', 'ciudad', 'direccion'])
+        && texto(d.entrega.estado, 80) && texto(d.entrega.ciudad, 80) && texto(d.entrega.direccion, 250)
+        && d.productos is list && d.productos.size() >= 1 && d.productos.size() <= 30;
+    }
+    function siguienteEstado(antes, despues) {
+      return (antes == 'Encargo confirmado' && despues == 'En preparación')
+        || (antes == 'En preparación' && despues == 'Listo para envío')
+        || (antes == 'Listo para envío' && despues == 'Enviado')
+        || (antes == 'Enviado' && despues == 'Entregado');
+    }
     match /productos/{id} {
       allow read: if true;
     }
+    match /ordenes/{id} {
+      allow create: if true;
+    }
     match /perfiles/{uid} {
       allow get: if verificado() && request.auth.uid == uid;
+      allow create, update: if verificado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['marketing'])
+        && request.resource.data.marketing is bool;
     }
     match /pedidos/{id} {
-      allow read: if verificado() && (resource.data.uid == request.auth.uid || tienda());
+      allow get: if verificado() && (resource == null || resource.data.uid == request.auth.uid || tienda());
+      allow list: if verificado() && (resource.data.uid == request.auth.uid || tienda());
+      allow create: if verificado() && pedidoNuevo(request.resource.data)
+        && existsAfter(/databases/$(database)/documents/pedidos/$(id)/comprobantes/inicial);
+      allow update: if tienda() && resource.data.flujo == 'spark'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'abonado'])
+        && (
+          (resource.data.estado == 'Inicial en revisión'
+            && ((request.resource.data.estado == 'Encargo confirmado'
+              && request.resource.data.abonado == resource.data.montoInicial)
+              || (request.resource.data.estado == 'Inicial rechazada' && request.resource.data.abonado == 0)))
+          || (resource.data.estado in ['Encargo confirmado', 'En preparación', 'Listo para envío']
+            && request.resource.data.estado == resource.data.estado
+            && request.resource.data.abonado == resource.data.total)
+          || (siguienteEstado(resource.data.estado, request.resource.data.estado)
+            && request.resource.data.abonado == resource.data.abonado
+            && (request.resource.data.estado != 'Enviado' || resource.data.abonado == resource.data.total))
+        );
+
+      match /comprobantes/{tipo} {
+        allow get: if verificado() && (tienda() ||
+          get(/databases/$(database)/documents/pedidos/$(id)).data.uid == request.auth.uid);
+        allow create: if tipo == 'inicial' && verificado()
+          && !exists(/databases/$(database)/documents/pedidos/$(id))
+          && getAfter(/databases/$(database)/documents/pedidos/$(id)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['imagen'])
+          && request.resource.data.imagen is bytes
+          && request.resource.data.imagen.size() > 0 && request.resource.data.imagen.size() <= 700000;
+      }
       match /abonos/{abono} {
         allow read: if verificado() && (tienda() ||
           get(/databases/$(database)/documents/pedidos/$(id)).data.uid == request.auth.uid);

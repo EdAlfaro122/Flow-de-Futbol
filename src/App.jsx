@@ -60,7 +60,7 @@ function App() {
             cargando ? <p role="status">Cargando producto…</p> :
               <ItemDetailContainer productos={productos} />
           } />
-          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/carrito" element={<Carrito tanda={tanda} />} />
           <Route path="/checkout" element={<Checkout tanda={tanda} />} />
           <Route path="/mi-cuenta" element={<MiCuenta />} />
           <Route path="/mi-cuenta/:id" element={<MiCuenta />} />

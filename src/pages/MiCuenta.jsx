@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { Link, useParams } from "react-router-dom";
 import Sesion from "../components/Sesion";
 import { fechaEntrega } from "../firebase/tanda";
 import { db } from "../firebase/config";
 import { centavos, llamar, nombreMedio, usd } from "../firebase/tienda";
+import { descargarComprobante } from "../firebase/pedidosSpark";
 import "./checkout.css";
 
 const siguienteEstado = {
@@ -34,7 +35,7 @@ function Preferencias({ uid }) {
     setOcupado(true);
     setMensaje("");
     try {
-      await llamar("guardarPreferencia", { marketing: !marketing });
+      await setDoc(doc(db, "perfiles", uid), { marketing: !marketing });
       setMensaje("Preferencia guardada.");
     } catch {
       setMensaje("No se pudo guardar la preferencia.");
@@ -131,6 +132,32 @@ function DetallePedido({ id, admin }) {
     }
   }
 
+  async function verComprobante() {
+    setError("");
+    try {
+      const url = URL.createObjectURL(await descargarComprobante(id));
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = "comprobante-inicial.jpg";
+      enlace.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setError("No se pudo descargar el comprobante.");
+    }
+  }
+
+  async function actualizarSpark(estado, abonado) {
+    setOcupado(true);
+    setError("");
+    try {
+      await updateDoc(doc(db, "pedidos", id), { estado, abonado });
+    } catch {
+      setError("No se pudo actualizar el encargo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   if (orden === undefined) return <p role="status">Cargando encargo…</p>;
   if (!orden) return <p role="alert">Este encargo no está disponible en tu cuenta.</p>;
   const saldo = orden.total - orden.abonado;
@@ -158,13 +185,35 @@ function DetallePedido({ id, admin }) {
         <div><dt>Abonos confirmados</dt><dd>{usd(orden.abonado)}</dd></div>
         <div><dt>Saldo pendiente</dt><dd>{usd(saldo)}</dd></div>
       </dl>
+      {orden.flujo === "spark" && (
+        <div className="sesion-acciones">
+          <button className="btn btn-outline-dark" onClick={verComprobante}>Descargar comprobante inicial</button>
+          {admin && saldo > 0 && ["Encargo confirmado", "En preparación", "Listo para envío"].includes(orden.estado) && (
+            <button className="btn btn-outline-dark" disabled={ocupado} onClick={() => {
+              if (window.confirm("¿Confirmas que la tienda recibió el saldo completo?")) actualizarSpark(orden.estado, orden.total);
+            }}>Marcar saldo como pagado</button>
+          )}
+          {admin && orden.estado === "Inicial en revisión" && (
+            <>
+              <button className="btn btn-dark" disabled={ocupado}
+                onClick={() => {
+                  if (window.confirm("¿Confirmas que la tienda recibió y verificó la inicial?")) actualizarSpark("Encargo confirmado", orden.montoInicial);
+                }}>Confirmar inicial recibida</button>
+              <button className="btn btn-outline-dark" disabled={ocupado}
+                onClick={() => {
+                  if (window.confirm("¿Quieres rechazar este comprobante?")) actualizarSpark("Inicial rechazada", 0);
+                }}>Rechazar comprobante</button>
+            </>
+          )}
+        </div>
+      )}
       {!!orden.pendiente && <p role="status">Hay un abono en revisión.</p>}
-      {!admin && saldo > 0 && !orden.pendiente && (
+      {orden.flujo !== "spark" && !admin && saldo > 0 && !orden.pendiente && (
         <FormularioAbono key={orden.abonado} orden={orden} ejecutar={ejecutar} ocupado={ocupado} />
       )}
       {admin && siguiente && (
         <button className="btn btn-outline-dark" disabled={ocupado || (siguiente === "Enviado" && saldo > 0)}
-          onClick={() => ejecutar("actualizarEncargo", { estado: siguiente })}>Marcar como {siguiente.toLowerCase()}</button>
+          onClick={() => orden.flujo === "spark" ? actualizarSpark(siguiente, orden.abonado) : ejecutar("actualizarEncargo", { estado: siguiente })}>Marcar como {siguiente.toLowerCase()}</button>
       )}
       {error && <p role="alert" className="text-danger">{error}</p>}
       {errorHistorial && <p role="alert">No se pudo cargar el historial de abonos.</p>}

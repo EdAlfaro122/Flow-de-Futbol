@@ -1,64 +1,74 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { doc, onSnapshot } from "firebase/firestore";
 import { CartContext } from "../context/CartContext";
 import AvisoTanda from "../components/AvisoTanda";
 import Sesion from "../components/Sesion";
-import { centavos, llamar, nombreMedio, usd } from "../firebase/tienda";
-import { precios } from "../../functions/precios";
+import { db } from "../firebase/config";
+import { prepararComprobante, referenciaPedido, guardarPedido } from "../firebase/pedidosSpark";
+import { centavos, nombreMedio } from "../firebase/tienda";
+import { inicialMinima, precios } from "../../functions/precios";
 import "./checkout.css";
 
-function CrearEncargo({ carrito, vaciarCarrito }) {
+function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   const navigate = useNavigate();
-  const [medios, setMedios] = useState(null);
-  const [medio, setMedio] = useState("");
-  const [importe, setImporte] = useState("");
+  const tarifa = Object.hasOwn(precios, medio) ? precios[medio] : null;
+  const [config, setConfig] = useState(undefined);
+  const unidades = carrito.reduce((suma, item) => suma + item.cantidad, 0);
+  const minimo = tarifa ? inicialMinima(medio, unidades) : 0;
+  const [importe, setImporte] = useState(minimo ? (minimo / 100).toFixed(2) : "");
+  const [captura, setCaptura] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const intento = useRef(null);
-  const unidades = carrito.reduce((suma, item) => suma + item.cantidad, 0);
-  const tarifa = precios[medio] ?? precios.USDT;
-  const total = unidades * tarifa.unitario;
-  const minimo = tarifa.inicial;
-  const formatearImporte = (monto) => medio === "USDT"
-    ? `${(monto / 100).toFixed(2)} USDT`
-    : `${usd(monto)} equivalentes en Bs`;
-  const montoInicial = centavos(importe);
-  const importeValido = medio && montoInicial >= minimo && montoInicial <= total;
+  const envio = useRef(false);
 
-  useEffect(() => {
-    let activo = true;
-    llamar("mediosDePago").then((opciones) => {
-      if (activo) setMedios(opciones);
-    }).catch(() => {
-      if (activo) setError("No se pudieron cargar los medios de pago. Recarga para volver a intentar.");
-    });
-    return () => { activo = false; };
-  }, []);
+  useEffect(() => onSnapshot(doc(db, "configuracionPublica", "pagos"), (snap) => {
+    setConfig(snap.data() ?? null);
+  }, () => setConfig(null)), []);
+
+  if (!tarifa) return <p><Link to="/carrito">Elige el medio de pago en el carrito</Link>.</p>;
+  const pago = config?.[medio];
+  const tasa = medio === "VES" ? pago?.tasaBsPorUsd : 1;
+  const habilitado = pago?.activo === true && pago.instrucciones?.trim() &&
+    Number.isFinite(tasa) && tasa > 0 && tasa <= 1e7;
+  const total = unidades * tarifa.unitario;
+  const inicial = centavos(importe);
+  const valido = inicial >= minimo && inicial <= total;
+  const formato = (cent) => (cent / 100).toLocaleString("es-VE", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+  const monto = (cent) => `${formato(Math.round(cent * tasa))} ${medio === "VES" ? "Bs" : "USDT"}`;
 
   async function crear(event) {
     event.preventDefault();
-    if (!importeValido || ocupado) return;
+    if (envio.current || !valido || !captura || !habilitado || tanda.cerrada) return;
     const datos = new FormData(event.currentTarget);
-    const solicitud = {
-      medio, montoInicial, nombre: datos.get("nombre"), telefono: datos.get("telefono"),
-      estadoEntrega: datos.get("estado"), ciudad: datos.get("ciudad"), direccion: datos.get("direccion"),
-      lineas: carrito.map(({ id, cantidad, talla, dorsal, nombrePersonalizado, numeroPersonalizado }) => ({
-        id: String(id), cantidad, talla, dorsal, nombrePersonalizado, numeroPersonalizado,
+    const pedido = {
+      uid: user.uid, medio, total, unidades, inicial: minimo, montoInicial: inicial,
+      abonado: 0, estado: "Inicial en revisión", flujo: "spark", correoPendiente: true,
+      tasa, entregaEstimada: tanda.entrega,
+      comprador: { email: user.email, nombre: datos.get("nombre").trim(), telefono: datos.get("telefono").trim() },
+      entrega: { estado: datos.get("estado").trim(), ciudad: datos.get("ciudad").trim(), direccion: datos.get("direccion").trim() },
+      productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, nombrePersonalizado, numeroPersonalizado }) => ({
+        id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal,
+        cantidad, precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
+        numeroPersonalizado: numeroPersonalizado ?? "",
       })),
     };
-    const contenido = JSON.stringify(solicitud);
-    if (intento.current?.contenido !== contenido) {
-      intento.current = { contenido, clave: crypto.randomUUID() };
-    }
+    envio.current = true;
     setOcupado(true);
     setError("");
     try {
-      const pedido = await llamar("crearPedido", { ...solicitud, clave: intento.current.clave });
+      intento.current ??= referenciaPedido();
+      const comprobante = await prepararComprobante(captura);
+      await guardarPedido(intento.current, pedido, comprobante);
       vaciarCarrito();
-      navigate(`/mi-cuenta/${pedido.id}`);
-    } catch (e) {
-      setError(e.message || "No se pudo crear el encargo.");
+      navigate(`/mi-cuenta/${intento.current.id}`, { replace: true });
+    } catch {
+      setError("No pudimos registrar tu encargo. Comprueba que la captura sea legible y que la tanda siga abierta, y reintenta.");
     } finally {
+      envio.current = false;
       setOcupado(false);
     }
   }
@@ -66,70 +76,52 @@ function CrearEncargo({ carrito, vaciarCarrito }) {
   return (
     <section className="checkout-resumen">
       <h2>Resumen de tu encargo</h2>
-      <ul className="checkout-productos">
-        {carrito.map((item, i) => (
-          <li className="checkout-producto" key={i}>
-            <div>
-              <strong>{item.equipo}</strong>
-              <p>{item.equipacion} · {item.temporada} · Talla {item.talla}</p>
-              <p>{item.dorsal === "personalizado" ? `${item.nombrePersonalizado} · #${item.numeroPersonalizado}` : item.dorsal}</p>
-            </div>
-            {medio && <span>{item.cantidad} × {formatearImporte(tarifa.unitario)}</span>}
-          </li>
-        ))}
-      </ul>
-      {medio ? (
-        <p><strong>Total del encargo {formatearImporte(total)}</strong></p>
-      ) : (
-        <p>Totales por medio de pago: {usd(unidades * precios.USDT.unitario)} por USDT o el equivalente a {usd(unidades * precios.VES.unitario)} en Bs.</p>
-      )}
-      <p>Inicial por encargo de {usd(precios.VES.inicial)} equivalentes en Bs o {precios.USDT.inicial / 100} USDT por Binance.</p>
-      {medios?.length > 0 ? (
+      <p>{nombreMedio[medio]} · {user.email}</p>
+      <ul>{carrito.map((item, i) => (
+        <li key={i}>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla}</li>
+      ))}</ul>
+      {habilitado ? (
         <form className="tienda-form" onSubmit={crear}>
+          <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
+          {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
+          <p className="instrucciones-pago">{pago.instrucciones}</p>
           <label>Nombre completo<input className="form-control" name="nombre" required maxLength={100} autoComplete="name" /></label>
-          <label>Teléfono de contacto<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
-          <label>Estado de entrega<input className="form-control" name="estado" required maxLength={80} autoComplete="address-level1" /></label>
-          <label>Ciudad de entrega<input className="form-control" name="ciudad" required maxLength={80} autoComplete="address-level2" /></label>
-          <label>Dirección de entrega<textarea className="form-control" name="direccion" required maxLength={250} autoComplete="street-address" /></label>
-          <p>Usamos tus datos de contacto y dirección para gestionar y entregar tu encargo.</p>
-          <label>Medio de pago
-            <select className="form-select" required value={medio} onChange={(event) => {
-              setMedio(event.target.value);
-              const inicial = precios[event.target.value]?.inicial;
-              setImporte(inicial ? (inicial / 100).toFixed(2) : "");
-            }}>
-              <option value="">Selecciona un medio</option>
-              {medios.map((opcion) => <option key={opcion} value={opcion}>{nombreMedio[opcion]}</option>)}
-            </select>
+          <label>Teléfono<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
+          <label>Estado de entrega<input className="form-control" name="estado" required maxLength={80} /></label>
+          <label>Ciudad<input className="form-control" name="ciudad" required maxLength={80} /></label>
+          <label>Dirección<textarea className="form-control" name="direccion" required maxLength={250} /></label>
+          <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
+            <input className="form-control" type="number" inputMode="decimal" step="0.01"
+              min={minimo / 100} max={total / 100} value={importe} required
+              onChange={(event) => setImporte(event.target.value)} />
           </label>
-          {medio && (
-            <>
-              <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
-                <input className="form-control" type="number" inputMode="decimal" step="0.01"
-                  min={minimo / 100} max={total / 100} value={importe} required
-                  onChange={(event) => setImporte(event.target.value)} />
-              </label>
-              {total < minimo ? <p>El total del carrito es menor que la inicial de este medio.</p> :
-                <p>Mínimo {medio === "VES" ? usd(minimo) + " equivalentes en Bs" : `${minimo / 100} USDT`}. {importeValido && `Saldo después de confirmar la inicial ${formatearImporte(total - montoInicial)}.`}</p>}
-            </>
-          )}
-          <button className="btn btn-dark" disabled={ocupado || !importeValido}>{ocupado ? "Creando…" : "Crear encargo"}</button>
+          {valido && <p>Transfiere {monto(inicial)} y adjunta la captura. La tienda revisará el comprobante.</p>}
+          <label>Captura del pago
+            <input className="form-control" type="file" accept="image/jpeg,image/png,image/webp" required
+              onChange={(event) => setCaptura(event.target.files[0] ?? null)} />
+          </label>
+          <button className="btn btn-dark" disabled={ocupado || !valido || !captura}>
+            {ocupado ? "Guardando…" : "Finalizar encargo"}
+          </button>
         </form>
-      ) : !error && <p role="status">{medios ? "Los medios de pago aún no están habilitados." : "Cargando medios de pago…"}</p>}
+      ) : <p role="status">{config === undefined ? "Cargando datos de pago…" : "Este medio aún no está habilitado."}</p>}
       {error && <p role="alert" className="text-danger">{error}</p>}
     </section>
   );
 }
 
 export default function Checkout({ tanda }) {
+  const [parametros] = useSearchParams();
+  const medio = parametros.get("medio");
   const { carrito, vaciarCarrito } = useContext(CartContext);
   return (
     <section className="checkout">
       <h1>Hacer un encargo</h1>
       <AvisoTanda tanda={tanda} />
-      {tanda?.cerrada ? <Link to="/mi-cuenta">Consultar mis encargos</Link> : carrito.length ? (
-        <Sesion>{() => <CrearEncargo carrito={carrito} vaciarCarrito={vaciarCarrito} />}</Sesion>
-      ) : <p>Tu carrito está vacío. <Link to="/catalogo">Ver catálogo</Link></p>}
+      {!carrito.length ? <p>Tu carrito está vacío. <Link to="/catalogo">Ver catálogo</Link></p> :
+        !tanda || tanda.cerrada ? <p>El checkout abre cuando haya una tanda con fecha de entrega vigente.</p> : (
+          <Sesion>{({ user }) => <CrearEncargo key={medio} medio={medio} carrito={carrito} vaciarCarrito={vaciarCarrito} user={user} tanda={tanda} />}</Sesion>
+        )}
     </section>
   );
 }

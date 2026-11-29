@@ -3,7 +3,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
-import { precios } from "./precios.js";
+import { inicialMinima, precios } from "./precios.js";
 
 initializeApp();
 const db = getFirestore();
@@ -108,7 +108,8 @@ export const crearPedido = onCall(async (request) => {
       };
     });
     const total = productos.reduce((suma, item) => suma + item.precio * item.cantidad, 0);
-    const minimo = precios[medio].inicial;
+    const unidades = productos.reduce((suma, item) => suma + item.cantidad, 0);
+    const minimo = inicialMinima(medio, unidades);
     exigir(Number.isSafeInteger(total) && total <= 1e7, "Total inválido.");
     exigir(Number.isSafeInteger(montoInicial) && montoInicial >= minimo && montoInicial <= total,
       "La inicial debe cubrir el mínimo y no puede superar el total del encargo.");

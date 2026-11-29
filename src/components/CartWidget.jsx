@@ -11,7 +11,7 @@ function CartWidget() {
   );
 
   return (
-    <Link to="/carrito" className="cart-widget">
+    <Link to="/carrito" className="cart-widget" aria-label={`Mi carrito, ${totalUnidades} artículos`}>
         🛒 {totalUnidades}
     </Link>
   );

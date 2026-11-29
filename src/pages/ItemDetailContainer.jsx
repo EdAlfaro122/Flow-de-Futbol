@@ -87,7 +87,7 @@ function ItemDetailContainer({ productos }) {
         </p>
 
         <PreciosEncargo className="product-detail-deposit" />
-        <p>La inicial mínima aplica al encargo completo. Elige el medio de pago al confirmar el pedido.</p>
+        <p>Elige el medio de pago en el carrito.</p>
 
         <div className="jersey-number">
           <h3>Dorsal</h3>
