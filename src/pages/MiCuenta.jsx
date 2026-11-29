@@ -162,6 +162,7 @@ function DetallePedido({ id, admin }) {
   if (!orden) return <p role="alert">Este encargo no está disponible en tu cuenta.</p>;
   const saldo = orden.total - orden.abonado;
   const siguiente = siguienteEstado[orden.estado];
+  const inicialEnRevision = orden.flujo === "spark" && orden.estado === "Inicial en revisión";
   return (
     <section className="checkout-resumen">
       <h2>Encargo {id.slice(-8).toUpperCase()}</h2>
@@ -184,9 +185,13 @@ function DetallePedido({ id, admin }) {
       </ul>
       <dl className="saldos-pedido">
         <div><dt>Total</dt><dd>{usd(orden.total)}</dd></div>
+        {inicialEnRevision && <div><dt>Inicial reportada</dt><dd>{usd(orden.montoInicial)}</dd></div>}
         <div><dt>Abonos confirmados</dt><dd>{usd(orden.abonado)}</dd></div>
         <div><dt>Saldo pendiente</dt><dd>{usd(saldo)}</dd></div>
       </dl>
+      {inicialEnRevision && (
+        <p>Si se confirma la inicial, tu saldo será de <strong>{usd(saldo - orden.montoInicial)}</strong>.</p>
+      )}
       {orden.flujo === "spark" && (
         <div className="sesion-acciones">
           <button className="btn btn-outline-dark" onClick={verComprobante}>Descargar comprobante inicial</button>
@@ -195,7 +200,7 @@ function DetallePedido({ id, admin }) {
               if (window.confirm("¿Confirmas que la tienda recibió el saldo completo?")) actualizarSpark(orden.estado, orden.total);
             }}>Marcar saldo como pagado</button>
           )}
-          {admin && orden.estado === "Inicial en revisión" && (
+          {admin && inicialEnRevision && (
             <>
               <button className="btn btn-dark" disabled={ocupado}
                 onClick={() => {
