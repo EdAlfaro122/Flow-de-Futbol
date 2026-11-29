@@ -2,7 +2,6 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useContext, useState } from "react";
 import "./ItemDetailContainer.css";
 import Sesion from "../components/Sesion";
-import PreciosEncargo from "../components/PreciosEncargo";
 import { precios } from "../../functions/precios";
 import ItemCount from "../components/ItemCount";
 import { CartContext } from "../context/CartContext";
@@ -116,7 +115,10 @@ function ItemDetailContainer({ productos }) {
           {producto.equipacion} · {producto.temporada}
         </p>
 
-        <PreciosEncargo className="product-detail-deposit" />
+        <div className="product-detail-deposit">
+          <div><strong>USD / USDT:</strong> ${(precios.USDT.unitario / 100).toFixed(2)} USD · Inicial mínima de {precios.USDT.inicial / 100} USDT.</div>
+          <div><strong>Bolívares:</strong> ${(precios.VES.unitario / 100).toFixed(2)} Bs BCV · Inicial mínima de ${(precios.VES.inicial / 100).toFixed(2)} Bs BCV</div>
+        </div>
         <p>Elige el medio de pago en el carrito.</p>
 
         <div className="jersey-number">
