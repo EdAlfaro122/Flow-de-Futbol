@@ -100,7 +100,7 @@ function Carrito({ tanda }) {
             </article>
           );
         })}
-        <button type="button" className="carrito-vaciar" onClick={vaciarCarrito}>
+        <button type="button" className="btn btn-outline-dark align-self-start" onClick={vaciarCarrito}>
           Vaciar carrito
         </button>
       </section>

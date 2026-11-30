@@ -87,7 +87,9 @@ function ItemDetailContainer({ productos }) {
           <img src={imagenCamisa} alt="" width="80" height="80" />
           <p>{pendiente.cantidad} × {producto.equipo} · Talla {pendiente.talla}</p>
         </div>
-        <p>Crea una cuenta o inicia sesión para añadir tu selección al carrito.</p>
+        {sesion && !sesion.user && (
+          <p>Crea una cuenta o inicia sesión para añadir tu selección al carrito.</p>
+        )}
         <Sesion modoInicial="crear">{() => (
           <button type="button" className="btn btn-dark" disabled={capacidad < pendiente.cantidad}
             onClick={() => {

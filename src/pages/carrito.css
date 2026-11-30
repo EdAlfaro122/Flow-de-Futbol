@@ -7,6 +7,7 @@
 
 .carrito h1 {
   margin-bottom: 1.5rem;
+  text-align: center;
 }
 
 .carrito-vacio {
@@ -116,16 +117,6 @@
 .carrito-contenido {
   display: grid;
   gap: 1.5rem;
-}
-
-.carrito-vaciar {
-  align-self: flex-start;
-  padding: .5rem 0;
-  border: 0;
-  background: transparent;
-  color: #444;
-  text-decoration: underline;
-  text-underline-offset: .2em;
 }
 
 .carrito-total {
