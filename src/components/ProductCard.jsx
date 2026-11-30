@@ -15,13 +15,12 @@ function ProductCard({ producto, mostrarDestacado = false }) {
 
       <div className="product-info">
 
-        <span className="product-tag">
-          Por encargo
-        </span>
-
-        {mostrarDestacado && producto.esDestacado && (
-          <span className="product-tag product-tag-destacado">Las más pedidas</span>
-        )}
+        <div className="product-tags">
+          <span className="product-tag">Por encargo</span>
+          {mostrarDestacado && producto.esDestacado && (
+            <span className="product-tag product-tag-destacado">Las más pedidas</span>
+          )}
+        </div>
 
         <h2>{producto.equipo}</h2>
 

@@ -24,6 +24,25 @@
   padding: 20px;
 }
 
+.product-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.product-tags .product-tag {
+  margin-bottom: 0;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .product-tags {
+    justify-content: center;
+  }
+}
+
 .product-tag {
   display: inline-block;
   margin-bottom: 10px;
@@ -71,7 +90,6 @@
 }
 
 .product-tag-destacado {
-  margin-inline-start: 8px;
   color: #713f12;
   background-color: #fef3c7;
 }
