@@ -20,7 +20,7 @@ function ProductCard({ producto, mostrarDestacado = false }) {
         </span>
 
         {mostrarDestacado && producto.esDestacado && (
-          <span className="product-tag product-tag-destacado">La más pedidas</span>
+          <span className="product-tag product-tag-destacado">Las más pedidas</span>
         )}
 
         <h2>{producto.equipo}</h2>
