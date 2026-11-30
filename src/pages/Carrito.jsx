@@ -31,7 +31,7 @@ function Carrito({ tanda }) {
     <p className="carrito-vacio">Tu carrito está vacío.</p>
   ) : (
     <div className="carrito-contenido">
-      <section className="productos-carrito">
+      <section className="productos-carrito" aria-label="Camisetas en el carrito">
         {carrito.map((producto, index) => {
           return (
             <article
@@ -100,9 +100,13 @@ function Carrito({ tanda }) {
             </article>
           );
         })}
+        <button type="button" className="carrito-vaciar" onClick={vaciarCarrito}>
+          Vaciar carrito
+        </button>
       </section>
 
-      <div className="carrito-total">
+      <aside className="carrito-total" aria-labelledby="carrito-resumen">
+        <h2 id="carrito-resumen">Resumen del pedido</h2>
         <label className="carrito-medio">Método de pago
           <select className="form-select" value={medio} onChange={(event) => setMedio(event.target.value)}>
             <option value="" disabled>Selecciona cómo pagar</option>
@@ -113,8 +117,7 @@ function Carrito({ tanda }) {
         <div className="carrito-importes" aria-live="polite">
           {medio && (
             <>
-              <h2>Total del carrito</h2>
-              <p><strong>{medio === "VES"
+              <p className="carrito-importe-total"><span>Total</span><strong>{medio === "VES"
                 ? `$${(precios.VES.unitario * unidades / 100).toFixed(2)} Bs BCV`
                 : `${(precios.USDT.unitario * unidades / 100).toFixed(2)} USDT`}</strong></p>
               <p>{medio === "VES"
@@ -128,13 +131,9 @@ function Carrito({ tanda }) {
           className="checkout-button"
           onClick={() => navigate(`/checkout?medio=${medio}`)}
         >
-          Ir a pagar
+          <span className="boton-avance">Ir a pagar</span>
         </button>
-
-        <button onClick={vaciarCarrito}>
-          Vaciar carrito
-        </button>
-      </div>
+      </aside>
     </div>
   )}
 </main>

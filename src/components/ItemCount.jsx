@@ -38,7 +38,7 @@ function ItemCount({ stock, onAdd }) {
       </button>
 
       <button type="button" onClick={() => onAdd(cantidad)}>
-        Agregar al carrito
+        <span className="boton-avance">Agregar al carrito</span>
       </button>
     </div>
   );

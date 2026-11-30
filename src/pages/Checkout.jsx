@@ -179,7 +179,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
               onChange={(event) => setCaptura(event.target.files[0] ?? null)} />
           </label>
           <button className="btn btn-dark" disabled={ocupado}>
-            {ocupado ? "Guardando…" : "Finalizar encargo"}
+            <span className="boton-avance">{ocupado ? "Guardando…" : "Finalizar encargo"}</span>
           </button>
         </form>
       ) : <p role="status">{config === undefined ? "Cargando datos de pago…" : "Este medio aún no está habilitado."}</p>}

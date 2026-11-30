@@ -20,7 +20,7 @@
   border-color: #111;
 }
 
-.item-count span {
+.item-count > span {
   display: flex;
   justify-content: center;
   align-items: center;

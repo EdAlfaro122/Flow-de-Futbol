@@ -208,3 +208,75 @@ CSS Para el filtro
 .checkout .aviso-tanda {
   width: 100%;
 }
+
+.boton-avance {
+  position: relative;
+  display: inline-block;
+  transition: transform 180ms ease;
+}
+
+.boton-avance::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + .3em);
+  width: .95em;
+  height: .75em;
+  background:
+    linear-gradient(currentColor, currentColor) left center / 95% 2px no-repeat;
+  opacity: 0;
+  transform: translate(-.25em, -50%);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.boton-avance::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + .82em);
+  width: .42em;
+  height: .42em;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  opacity: 0;
+  transform: translate(-.25em, -50%) rotate(45deg);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button:enabled):hover > .boton-avance {
+    transform: translateX(-.7em);
+  }
+
+  :is(a, button:enabled):hover > .boton-avance::after {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+
+  :is(a, button:enabled):hover > .boton-avance::before {
+    opacity: 1;
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+:is(a, button:enabled):focus-visible > .boton-avance {
+  transform: translateX(-.7em);
+}
+
+:is(a, button:enabled):focus-visible > .boton-avance::after {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+:is(a, button:enabled):focus-visible > .boton-avance::before {
+  opacity: 1;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-avance,
+  .boton-avance::before,
+  .boton-avance::after {
+    transition: none;
+  }
+}

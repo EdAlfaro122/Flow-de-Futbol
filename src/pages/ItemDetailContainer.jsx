@@ -95,7 +95,7 @@ function ItemDetailContainer({ productos }) {
               setProductoAgregado(producto.id);
               guardarPendiente(null);
             }}>
-            {capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir al carrito"}
+            <span className="boton-avance">{capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir al carrito"}</span>
           </button>
         )}</Sesion>
         <button type="button" className="btn btn-outline-dark" onClick={() => guardarPendiente(null)}>Volver a la camiseta</button>
@@ -201,8 +201,8 @@ function ItemDetailContainer({ productos }) {
           <div>
             <p className="success-message" role="status">Camiseta añadida al carrito.</p>
             <div className="d-flex flex-wrap gap-2">
-              <Link className="btn btn-dark" to="/carrito">Ir al carrito</Link>
-              <Link className="btn btn-outline-dark" to="/catalogo">Ver más camisas</Link>
+              <Link className="btn btn-dark" to="/carrito"><span className="boton-avance">Ir al carrito</span></Link>
+              <Link className="btn btn-outline-dark" to="/catalogo"><span className="boton-avance">Ver más camisas</span></Link>
             </div>
           </div>
         )}

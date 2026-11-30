@@ -29,7 +29,7 @@ function Home({ productos, aviso }) {
         </div>
 
         <Link to="/catalogo" className="catalog-button">
-          Ver catálogo completo
+          <span className="boton-avance">Ver catálogo completo</span>
         </Link>
       </section>
     </>

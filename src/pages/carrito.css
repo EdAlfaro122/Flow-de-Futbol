@@ -6,8 +6,7 @@
 }
 
 .carrito h1 {
-  text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 1.5rem;
 }
 
 .carrito-vacio {
@@ -114,124 +113,149 @@
   background-color: #f1f1f1;
 }
 
-/* Total y botones*/
+.carrito-contenido {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.carrito-vaciar {
+  align-self: flex-start;
+  padding: .5rem 0;
+  border: 0;
+  background: transparent;
+  color: #444;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 
 .carrito-total {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  margin-top: 30px;
-  padding: 22px;
-  border-radius: 16px;
-  background-color: #f5f5f5;
-  border: 1px solid #e5e5e5;
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid #dedede;
+  border-top: 3px solid #111;
+  border-radius: 12px;
+  background: #fafafa;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 9%);
 }
 
 .carrito-total h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
+}
+
+.carrito-medio {
+  display: grid;
+  gap: .25rem;
+}
+
+.carrito-importes:empty {
+  display: none;
+}
+
+.carrito-importes {
+  display: grid;
+  gap: .25rem;
+  border-top: 1px solid #dedede;
+  padding-top: .65rem;
 }
 
 .carrito-importes p {
   margin: 0;
 }
 
-.carrito-medio {
-  width: 100%;
-}
-
-.carrito-total button {
-  width: 100%;
-  padding: 10px 16px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background-color: #fff;
-  cursor: pointer;
-  font-weight: 600;
-  transition: background-color 0.2s ease;
-}
-
-.carrito-total button:hover {
-  background-color: #e9e9e9;
+.carrito-importe-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  font-size: 1.15rem;
 }
 
 .carrito-total .checkout-button {
   width: 100%;
-  padding: 12px 20px;
-  margin-top: 0;
-  border: none;
+  margin: 0;
+  padding: .7rem 1.25rem;
+  border: 0;
   border-radius: 8px;
-  background-color: #111;
+  background: #111;
   color: #fff;
-  font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
-.carrito-total .checkout-button:hover {
-  background-color: #333;
-  color: #fff;
-  transform: translateY(-1px);
+.carrito-total .checkout-button:enabled:hover {
+  background: #333;
 }
 
-.carrito-total .checkout-button:active {
-  transform: translateY(0);
+.carrito-total .checkout-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 
-/* Desktop*/
-
-@media (min-width: 768px) {
-
+@media (max-width: 767px) {
   .producto-carrito {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .producto-carrito:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.09);
+    display: grid;
+    grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
+    align-items: start;
+    gap: .75rem;
+    padding: .875rem;
   }
 
   .producto-carrito img {
-    flex-shrink: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
   }
 
   .producto-info {
-    flex: 1;
     text-align: left;
   }
 
   .cantidad-control {
     justify-content: flex-start;
   }
+}
 
-/* Botones y total */
+@media (max-width: 767px) and (min-height: 650px) {
   .carrito-total {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 768px) {
+  .carrito-contenido {
+    grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);
+    align-items: start;
+  }
+
+  .carrito-total {
+    position: sticky;
+    top: 1rem;
+    padding: 1.25rem;
+  }
+
+  .producto-carrito {
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
+    align-items: flex-start;
   }
 
-  .carrito-medio {
-    width: auto;
+  .producto-carrito img {
+    width: clamp(90px, 14vw, 150px);
+    height: auto;
+    aspect-ratio: 1;
+    flex-shrink: 0;
   }
 
-  .carrito-importes {
+  .producto-info {
     flex: 1;
-    min-width: max-content;
+    min-width: 0;
+    text-align: left;
   }
 
-  .carrito-total button {
-    width: auto;
-    flex: none;
-  }
-
-  .carrito-total .checkout-button {
-    width: auto;
-    flex: none;
+  .cantidad-control {
+    justify-content: flex-start;
   }
 }
