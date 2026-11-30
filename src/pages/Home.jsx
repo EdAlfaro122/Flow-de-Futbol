@@ -26,6 +26,7 @@ function Home({ productos, aviso }) {
             <ProductCard
               key={producto.id}
               producto={producto}
+              preciosResumidos
             />
           ))}
         </div>

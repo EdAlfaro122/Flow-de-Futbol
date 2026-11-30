@@ -2,7 +2,7 @@ import "./ProductCard.css";
 import PreciosEncargo from "./PreciosEncargo";
 import { Link } from "react-router-dom";
 
-function ProductCard({ producto, mostrarDestacado = false }) {
+function ProductCard({ producto, mostrarDestacado = false, preciosResumidos = false }) {
   return (
     <article className="product-card">
 
@@ -29,7 +29,7 @@ function ProductCard({ producto, mostrarDestacado = false }) {
           {producto.equipacion} · {producto.temporada}
         </p>
 
-        <PreciosEncargo className="product-deposit" />
+        <PreciosEncargo className="product-deposit" resumido={preciosResumidos} />
 
         <Link
           to={`/producto/${producto.id}`}
