@@ -8,7 +8,7 @@ function Footer() {
       <p><Link to="/condiciones">Compra y privacidad</Link></p>
 
       <div className="footer-socials">
-  <a href="https://www.instagram.com/flowdefutbol/" target="_blank" rel="noopener noreferrer">
+  <a href="https://www.instagram.com/ffutbol_prime/" target="_blank" rel="noopener noreferrer">
     <img src={`${import.meta.env.BASE_URL}images/instagram-logo.webp`} alt="Instagram" />
   </a>
 

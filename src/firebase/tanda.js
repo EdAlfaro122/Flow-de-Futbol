@@ -34,5 +34,5 @@ export function useTanda() {
 export const fechaEntrega = (entrega) => fechaCaracas.format(entrega);
 
 export function fechaCierre(cierre) {
-  return `${fechaCaracas.format(cierre)} a las ${horaCaracas.format(cierre)} (hora de Venezuela)`;
+  return `${fechaCaracas.format(cierre)} a las ${horaCaracas.format(cierre)}`;
 }
