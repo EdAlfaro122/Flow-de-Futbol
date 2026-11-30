@@ -28,7 +28,7 @@ service cloud.firestore {
         && ((d.medio == 'VES' && config.VES.activo == true && d.tasa == config.VES.tasaBsPorUsd
           && d.total == d.unidades * 5500 && d.inicial == d.unidades * 1500)
           || (d.medio == 'USDT' && config.USDT.activo == true && d.tasa == 1
-          && d.total == d.unidades * 4500 && d.inicial == 1000))
+          && d.total == d.unidades * 4500 && d.inicial == d.unidades * 1000))
         && d.tasa is number && d.tasa > 0 && d.tasa <= 10000000
         && d.montoInicial is int && d.montoInicial >= d.inicial && d.montoInicial <= d.total
         && d.comprador.keys().hasOnly(['email', 'nombre', 'telefono']) && d.comprador.email == request.auth.token.email

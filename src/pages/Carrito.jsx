@@ -23,7 +23,7 @@ function Carrito({ tanda }) {
   return (
     <main className="carrito">
   <h1>Mi carrito</h1>
-  {carrito.length > 0 && <p>Todas las camisetas se venden por encargo.</p>}
+  {carrito.length > 0 && <p className="text-center">Todas las camisetas se venden por encargo.</p>}
   <AvisoTanda tanda={tanda} />
   {!tanda && <p>La próxima fecha estimada se anunciará al abrir la tanda.</p>}
 

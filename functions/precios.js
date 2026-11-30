@@ -4,5 +4,5 @@ export const precios = {
 };
 
 export function inicialMinima(medio, unidades) {
-  return precios[medio].inicial * (medio === "VES" ? unidades : 1);
+  return precios[medio].inicial * unidades;
 }
