@@ -18,6 +18,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   const minimo = tarifa ? inicialMinima(medio, unidades) : 0;
   const [importe, setImporte] = useState(minimo ? (minimo / 100).toFixed(2) : "");
   const [metodoEntrega, setMetodoEntrega] = useState("");
+  const [otraAgencia, setOtraAgencia] = useState(false);
   const [captura, setCaptura] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -48,12 +49,23 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     if (envio.current || !valido || !Object.hasOwn(metodosEntrega, metodoEntrega) ||
       !captura || !habilitado || tanda.cerrada) return;
     const datos = new FormData(event.currentTarget);
+    const campo = (nombre) => datos.get(nombre)?.trim() ?? "";
+    const entrega = metodoEntrega === "mrw" ? {
+      metodo: otraAgencia ? "otraAgencia" : "mrw",
+      cedula: campo("cedula"), ciudad: campo("ciudad"),
+      agencia: otraAgencia ? campo("agencia") : "MRW",
+      direccion: campo("direccionAgencia"),
+    } : { metodo: metodoEntrega };
+    if (![campo("nombre"), campo("telefono"), ...Object.values(entrega)].every(Boolean)) {
+      setError("Completa todos los datos de entrega.");
+      return;
+    }
     const pedido = {
       uid: user.uid, medio, total, unidades, inicial: minimo, montoInicial: inicial,
       abonado: 0, estado: "Inicial en revisión", flujo: "spark", correoPendiente: true,
       tasa, entregaEstimada: tanda.entrega,
-      comprador: { email: user.email, nombre: datos.get("nombre").trim(), telefono: datos.get("telefono").trim() },
-      entrega: { metodo: metodoEntrega },
+      comprador: { email: user.email, nombre: campo("nombre"), telefono: campo("telefono") },
+      entrega,
       productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, imagen, nombrePersonalizado, numeroPersonalizado }) => ({
         id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal,
         cantidad, ...(imagen && { imagen }), precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
@@ -89,8 +101,6 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
           <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
           {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
           <p className="instrucciones-pago">{pago.instrucciones}</p>
-          <label>Nombre completo<input className="form-control" name="nombre" required maxLength={100} autoComplete="name" /></label>
-          <label>Teléfono<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
           <label>Método de entrega
             <select className="form-select" name="metodoEntrega" value={metodoEntrega} required
               onChange={(event) => setMetodoEntrega(event.target.value)}>
@@ -100,6 +110,35 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
               ))}
             </select>
           </label>
+          {metodoEntrega && (
+            <fieldset className="d-grid gap-2">
+              <legend>{metodoEntrega === "mrw" ? "Datos de envío" : "Datos de retiro"}</legend>
+              <label>Nombre y Apellido<input className="form-control" name="nombre" required maxLength={100} autoComplete="name" /></label>
+              {metodoEntrega === "mrw" && (
+                <label>Cédula<input className="form-control" name="cedula" required maxLength={25} /></label>
+              )}
+              <label>Teléfono<input className="form-control" name="telefono" type="tel" required maxLength={30} autoComplete="tel" /></label>
+              {metodoEntrega === "mrw" && (
+                <>
+                  <label>Ciudad<input className="form-control" name="ciudad" required maxLength={80} autoComplete="address-level2" /></label>
+                  <label className="d-flex align-items-start gap-2">
+                    <input className="form-check-input" type="checkbox" checked={otraAgencia}
+                      onChange={(event) => setOtraAgencia(event.target.checked)} />
+                    Prefiero otra agencia de envío (no aplica envío gratis)
+                  </label>
+                  {otraAgencia ? (
+                    <>
+                      <label>Empresa de envío<input className="form-control" name="agencia" required maxLength={80} /></label>
+                      <p>Coordinaremos contigo el costo del envío.</p>
+                    </>
+                  ) : <p>Empresa de envío: MRW</p>}
+                  <label>{otraAgencia ? "Dirección de la agencia" : "Dirección del MRW más cercano"}
+                    <input className="form-control" name="direccionAgencia" required maxLength={250} />
+                  </label>
+                </>
+              )}
+            </fieldset>
+          )}
           <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
             <input className="form-control" type="number" inputMode="decimal" step="0.01"
               min={minimo / 100} max={total / 100} value={importe} required

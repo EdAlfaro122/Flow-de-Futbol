@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import Sesion from "../components/Sesion";
 import { fechaEntrega } from "../firebase/tanda";
 import { db } from "../firebase/config";
-import { centavos, llamar, metodosEntrega, nombreMedio, usd } from "../firebase/tienda";
+import { centavos, llamar, nombreEntrega, nombreMedio, usd } from "../firebase/tienda";
 import { descargarComprobante } from "../firebase/pedidosSpark";
 import "./checkout.css";
 
@@ -150,7 +150,10 @@ function DetallePedido({ id, admin, productos }) {
     setOcupado(true);
     setError("");
     try {
-      await updateDoc(doc(db, "pedidos", id), { estado, abonado });
+      await updateDoc(doc(db, "pedidos", id), {
+        estado, abonado,
+        ...(orden.estado === "Inicial en revisión" && estado === "Encargo confirmado" && { correoPagoPendiente: true }),
+      });
     } catch {
       setError("No se pudo actualizar el encargo.");
     } finally {
@@ -173,8 +176,16 @@ function DetallePedido({ id, admin, productos }) {
       )}
       {orden.entrega && (
         <p>{orden.entrega.metodo
-          ? metodosEntrega[orden.entrega.metodo]
+          ? nombreEntrega[orden.entrega.metodo]
           : `Entrega en ${orden.entrega.direccion}, ${orden.entrega.ciudad}, ${orden.entrega.estado}`}</p>
+      )}
+      {orden.entrega?.agencia && (
+        <dl>
+          <dt>Cédula</dt><dd>{orden.entrega.cedula}</dd>
+          <dt>Ciudad</dt><dd>{orden.entrega.ciudad}</dd>
+          <dt>Empresa de envío</dt><dd>{orden.entrega.agencia}</dd>
+          <dt>Dirección de la agencia</dt><dd>{orden.entrega.direccion}</dd>
+        </dl>
       )}
       <ul className="pedido-productos">
         {orden.productos.map((item, i) => {

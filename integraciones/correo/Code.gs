@@ -23,10 +23,18 @@ function firestore(url, metodo, datos) {
 }
 
 function marcarEnvio(pedido, campo, valor) {
-  const ruta = pedido.name.split("/documents/")[1];
-  firestore(`${DOCUMENTOS}/${ruta}?updateMask.fieldPaths=${campo}`, "patch", {
+  return firestore(`https://firestore.googleapis.com/v1/${pedido.name}?updateMask.fieldPaths=${campo}&currentDocument.updateTime=${encodeURIComponent(pedido.updateTime)}`, "patch", {
     fields: { [campo]: valor },
   });
+}
+
+function enviarUnaVez(pedido, campo, correo, asunto, cuerpo) {
+  const estado = pedido.fields[campo]?.stringValue;
+  if (estado === "enviado") return pedido;
+  if (estado === "reservado") throw new Error(`Envío de ${campo} pendiente de revisión manual`);
+  pedido = marcarEnvio(pedido, campo, { stringValue: "reservado" });
+  MailApp.sendEmail(correo, asunto, cuerpo, { name: "Flow de Fútbol" });
+  return marcarEnvio(pedido, campo, { stringValue: "enviado" });
 }
 
 function resumirPedido(pedido) {
@@ -57,34 +65,61 @@ function resumirPedido(pedido) {
   };
 }
 
+function pedidosConCorreoPendiente(campo) {
+  return firestore(`${DOCUMENTOS}:runQuery`, "post", {
+    structuredQuery: {
+      from: [{ collectionId: "pedidos" }],
+      where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: { booleanValue: true } } },
+      limit: 20,
+    },
+  });
+}
+
+function enviarAvisosDePago() {
+  for (const { document: pedido } of pedidosConCorreoPendiente("correoPagoPendiente")) {
+    if (!pedido || MailApp.getRemainingDailyQuota() === 0) break;
+    try {
+      const datos = pedido.fields;
+      const correo = datos.comprador.mapValue.fields.email.stringValue;
+      const fecha = Utilities.formatDate(new Date(datos.entregaEstimada.timestampValue), "America/Caracas", "dd/MM/yyyy");
+      const numero = pedido.name.split("/").pop().slice(-8).toUpperCase();
+      const enviado = enviarUnaVez(pedido, "correoPagoEstado", correo,
+        `Pago confirmado · Encargo ${numero} · Flow de Fútbol`,
+        [
+          `Hemos confirmado el pago de tu inicial y anotado tu pedido. La fecha estimada de entrega es el ${fecha}.`,
+          "Gracias por confiar en Flow de Fútbol.",
+          "Si tienes alguna duda, escríbenos por WhatsApp al 04123518274: https://wa.me/584123518274",
+        ].join("\n\n"));
+      marcarEnvio(enviado, "correoPagoPendiente", { booleanValue: false });
+    } catch (error) {
+      console.error(error.message);
+    }
+  }
+}
+
 function enviarConfirmaciones() {
   if (!AVISOS_TIENDA) throw new Error("Configura AVISOS_TIENDA en las propiedades del script.");
   const bloqueo = LockService.getScriptLock();
   if (!bloqueo.tryLock(1000)) return;
   try {
-    const registros = firestore(`${DOCUMENTOS}:runQuery`, "post", {
-      structuredQuery: {
-        from: [{ collectionId: "pedidos" }],
-        where: { fieldFilter: { field: { fieldPath: "correoPendiente" }, op: "EQUAL", value: { booleanValue: true } } },
-        limit: 20,
-      },
-    });
-    for (const { document: pedido } of registros) {
+    const registros = pedidosConCorreoPendiente("correoPendiente");
+    for (const { document } of registros) {
+      let pedido = document;
       if (!pedido || MailApp.getRemainingDailyQuota() === 0) break;
       try {
         const mensaje = resumirPedido(pedido);
         if (!pedido.fields.correoClienteEnviado?.booleanValue) {
-          MailApp.sendEmail(mensaje.correo, mensaje.asunto, mensaje.cuerpo, { name: "Flow de Fútbol" });
-          marcarEnvio(pedido, "correoClienteEnviado", { booleanValue: true });
+          pedido = enviarUnaVez(pedido, "correoClienteEstado", mensaje.correo, mensaje.asunto, mensaje.cuerpo);
         }
         if (MailApp.getRemainingDailyQuota() === 0) break;
         const cuerpoTienda = `${mensaje.cuerpo}\n\nCorreo del cliente: ${mensaje.correo}`;
-        MailApp.sendEmail(AVISOS_TIENDA, mensaje.asunto, cuerpoTienda, { name: "Flow de Fútbol" });
+        pedido = enviarUnaVez(pedido, "correoTiendaEstado", AVISOS_TIENDA, mensaje.asunto, cuerpoTienda);
         marcarEnvio(pedido, "correoPendiente", { booleanValue: false });
       } catch (error) {
-        console.error(error.name);
+        console.error(error.message);
       }
     }
+    enviarAvisosDePago();
   } finally {
     bloqueo.releaseLock();
   }

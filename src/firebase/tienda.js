@@ -17,6 +17,8 @@ export const metodosEntrega = {
   retiro: "Retiro en Caracas",
 };
 
+export const nombreEntrega = { ...metodosEntrega, otraAgencia: "Otra agencia (envío por pagar)" };
+
 export function centavos(valor) {
   return /^\d+(\.\d{1,2})?$/.test(valor) ? Math.round(Number(valor) * 100) : NaN;
 }
