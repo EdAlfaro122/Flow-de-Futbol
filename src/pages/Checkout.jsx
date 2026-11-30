@@ -20,6 +20,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   const [metodoEntrega, setMetodoEntrega] = useState("");
   const [otraAgencia, setOtraAgencia] = useState(false);
   const [captura, setCaptura] = useState(null);
+  const [validacionVisible, setValidacionVisible] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const intento = useRef(null);
@@ -46,9 +47,18 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
 
   async function crear(event) {
     event.preventDefault();
+    const formulario = event.currentTarget;
+    setValidacionVisible(true);
+    for (const campo of formulario.querySelectorAll('input[required]:not([type="file"]):not([type="number"])')) {
+      campo.setCustomValidity(campo.value && !campo.value.trim() ? "Completa este campo." : "");
+    }
+    if (!formulario.reportValidity()) {
+      setError("Revisa los campos marcados en rojo para finalizar el encargo.");
+      return;
+    }
     if (envio.current || !valido || !Object.hasOwn(metodosEntrega, metodoEntrega) ||
       !captura || !habilitado || tanda.cerrada) return;
-    const datos = new FormData(event.currentTarget);
+    const datos = new FormData(formulario);
     const campo = (nombre) => datos.get(nombre)?.trim() ?? "";
     const entrega = metodoEntrega === "mrw" ? {
       metodo: otraAgencia ? "otraAgencia" : "mrw",
@@ -97,7 +107,13 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
         <li key={i}>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla}</li>
       ))}</ul>
       {habilitado ? (
-        <form className="tienda-form" onSubmit={crear}>
+        <form className={`tienda-form${validacionVisible ? " was-validated" : ""}`} noValidate
+          onSubmit={crear} onInput={(event) => {
+            const campo = event.target;
+            if (campo.validity?.customError) {
+              campo.setCustomValidity(campo.value.trim() ? "" : "Completa este campo.");
+            }
+          }}>
           <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
           {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
           <p className="instrucciones-pago">{pago.instrucciones}</p>
@@ -153,7 +169,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
             <input className="form-control" type="file" accept="image/jpeg,image/png,image/webp" required
               onChange={(event) => setCaptura(event.target.files[0] ?? null)} />
           </label>
-          <button className="btn btn-dark" disabled={ocupado || !valido || !metodoEntrega || !captura}>
+          <button className="btn btn-dark" disabled={ocupado}>
             {ocupado ? "Guardando…" : "Finalizar encargo"}
           </button>
         </form>

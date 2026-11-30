@@ -1,24 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Carousel } from "bootstrap";
 import "./HeroCarousel.css";
 
 function HeroCarousel() {
   const element = useRef(null);
-  const instance = useRef(null);
-  const [automatico, setAutomatico] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 
   useEffect(() => {
-    const carousel = new Carousel(element.current, { interval: 3000, pause: false });
-    instance.current = carousel;
-    return () => carousel.dispose();
+    const nodo = element.current;
+    const movimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const carousel = new Carousel(nodo, { interval: 3000, pause: false });
+
+    const actualizar = () => {
+      if (movimiento.matches || nodo.matches(":hover, :focus-within")) carousel.pause();
+      else carousel.cycle();
+    };
+    const eventos = ["mouseenter", "mouseleave", "focusin", "focusout"];
+    let frame;
+    const programar = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(actualizar);
+    };
+
+    eventos.forEach((evento) => nodo.addEventListener(evento, programar));
+    movimiento.addEventListener("change", actualizar);
+    actualizar();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      eventos.forEach((evento) => nodo.removeEventListener(evento, programar));
+      movimiento.removeEventListener("change", actualizar);
+      carousel.pause();
+      carousel.dispose();
+    };
   }, []);
-
-  useEffect(() => {
-    if (automatico) instance.current.cycle();
-    else instance.current.pause();
-  }, [automatico]);
 
   return (
     <div
@@ -101,13 +115,6 @@ function HeroCarousel() {
   <span className="visually-hidden">Siguiente</span>
 </button>
 
-      <button
-        type="button"
-        className="btn btn-sm btn-dark hero-autoplay"
-        onClick={() => setAutomatico((activo) => !activo)}
-      >
-        {automatico ? "Pausar carrusel" : "Reproducir carrusel"}
-      </button>
     </div>
   );
 }

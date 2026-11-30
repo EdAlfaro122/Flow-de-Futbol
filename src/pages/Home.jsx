@@ -12,9 +12,7 @@ function Home({ productos, aviso }) {
         <h2>Flow de Fútbol</h2>
 
         <p>
-          Todas las camisas se venden por encargo. La inicial mínima es el equivalente a $15 USD
-          en bolívares por camiseta o 10 USDT por encargo con Binance. Consulta tu saldo y reporta abonos desde Mi cuenta.
-          Envíos gratis en toda Venezuela.
+          Encarga tu camiseta favorita con una inicial desde $10. Cancela en $ o en Bs a cualquier hora del día. Envíos gratis por MRW a todo el país y entregas Caracas.
         </p>
       </section>
 
