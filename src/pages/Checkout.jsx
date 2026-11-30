@@ -54,9 +54,9 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
       tasa, entregaEstimada: tanda.entrega,
       comprador: { email: user.email, nombre: datos.get("nombre").trim(), telefono: datos.get("telefono").trim() },
       entrega: { metodo: metodoEntrega },
-      productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, nombrePersonalizado, numeroPersonalizado }) => ({
+      productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, imagen, nombrePersonalizado, numeroPersonalizado }) => ({
         id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal,
-        cantidad, precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
+        cantidad, ...(imagen && { imagen }), precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
         numeroPersonalizado: numeroPersonalizado ?? "",
       })),
     };

@@ -65,9 +65,9 @@ function App() {
           <Route path="/checkout" element={<Checkout tanda={tanda} />} />
           <Route path="/condiciones" element={<Condiciones />} />
           <Route path="/mi-cuenta" element={<MiCuenta />} />
-          <Route path="/mi-cuenta/:id" element={<MiCuenta />} />
+          <Route path="/mi-cuenta/:id" element={<MiCuenta productos={productos} />} />
           <Route path="/gestion" element={<MiCuenta gestion />} />
-          <Route path="/gestion/:id" element={<MiCuenta gestion />} />
+          <Route path="/gestion/:id" element={<MiCuenta gestion productos={productos} />} />
         </Routes>
       </main>
 

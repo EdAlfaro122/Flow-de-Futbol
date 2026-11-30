@@ -105,7 +105,7 @@ function FormularioAbono({ orden, ejecutar, ocupado }) {
   );
 }
 
-function DetallePedido({ id, admin }) {
+function DetallePedido({ id, admin, productos }) {
   const [orden, setOrden] = useState(undefined);
   const [abonos, setAbonos] = useState([]);
   const [error, setError] = useState("");
@@ -176,12 +176,22 @@ function DetallePedido({ id, admin }) {
           ? metodosEntrega[orden.entrega.metodo]
           : `Entrega en ${orden.entrega.direccion}, ${orden.entrega.ciudad}, ${orden.entrega.estado}`}</p>
       )}
-      <ul>
-        {orden.productos.map((item, i) => (
-          <li key={i}>{item.cantidad} × {item.equipo} · {item.equipacion} · {item.temporada} · Talla {item.talla} · {
-            item.dorsal === "personalizado" ? `${item.nombrePersonalizado} #${item.numeroPersonalizado}` : item.dorsal
-          }</li>
-        ))}
+      <ul className="pedido-productos">
+        {orden.productos.map((item, i) => {
+          const producto = productos.find(({ id, idAnterior }) =>
+            String(id) === String(item.id) || (idAnterior != null && String(idAnterior) === String(item.id)));
+          const ruta = typeof item.imagen === "string" ? item.imagen : producto?.imagen;
+          const imagen = typeof ruta === "string" ? ruta.replace(/^\/+/, "") : "";
+          const imagenLocal = /^images\/[\w.-]+\.(?:avif|webp|png|jpe?g)$/i.test(imagen);
+          return (
+            <li key={i}>
+              {imagenLocal && <img src={`${import.meta.env.BASE_URL}${imagen}`} alt="" loading="lazy" />}
+              <span>{item.cantidad} × {item.equipo} · {item.equipacion} · {item.temporada} · Talla {item.talla} · {
+                item.dorsal === "personalizado" ? `${item.nombrePersonalizado} #${item.numeroPersonalizado}` : item.dorsal
+              }</span>
+            </li>
+          );
+        })}
       </ul>
       <dl className="saldos-pedido">
         <div><dt>Total</dt><dd>{usd(orden.total)}</dd></div>
@@ -291,7 +301,7 @@ function ListaPedidos({ uid, admin }) {
   );
 }
 
-export default function MiCuenta({ gestion = false }) {
+export default function MiCuenta({ gestion = false, productos = [] }) {
   const { id } = useParams();
   return (
     <section className="checkout">
@@ -304,7 +314,7 @@ export default function MiCuenta({ gestion = false }) {
             {id ? (
               <>
                 <Link to={gestion ? "/gestion" : "/mi-cuenta"}>Volver a los encargos</Link>
-                <DetallePedido key={id} id={id} admin={gestion} />
+                <DetallePedido key={id} id={id} admin={gestion} productos={productos} />
               </>
             ) : <ListaPedidos uid={user.uid} admin={gestion} />}
             {!gestion && !id && <Preferencias uid={user.uid} />}
