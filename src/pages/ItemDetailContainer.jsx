@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useContext, useState } from "react";
 import "./ItemDetailContainer.css";
 import Sesion from "../components/Sesion";
@@ -17,7 +17,7 @@ function ItemDetailContainer({ productos }) {
   const [tallaSeleccionada, setTallaSeleccionada] = useState("");
   const [nombrePersonalizado, setNombrePersonalizado] = useState("");
   const [numeroPersonalizado, setNumeroPersonalizado] = useState("");
-  const [agregado, setAgregado] = useState(false);
+  const [productoAgregado, setProductoAgregado] = useState(null);
 
   const { carrito, sesion, agregarAlCarrito } = useContext(CartContext);
 
@@ -30,6 +30,7 @@ function ItemDetailContainer({ productos }) {
   }
 
   const imagenCamisa = `${import.meta.env.BASE_URL}${producto.imagen.replace(/^\/+/, "")}`;
+  const agregado = productoAgregado === producto.id;
   const capacidad = Math.max(0, Number(producto.stock ?? 0) - carrito.reduce(
     (suma, item) => suma + (item.id === producto.id ? item.cantidad : 0), 0
   ));
@@ -75,7 +76,7 @@ function ItemDetailContainer({ productos }) {
       return;
     }
     agregarAlCarrito(nuevoProducto);
-    setAgregado(true);
+    setProductoAgregado(producto.id);
   };
 
   if (pendiente?.id === producto.id) {
@@ -91,9 +92,10 @@ function ItemDetailContainer({ productos }) {
           <button type="button" className="btn btn-dark" disabled={capacidad < pendiente.cantidad}
             onClick={() => {
               agregarAlCarrito({ ...pendiente, stock: producto.stock });
-              navigate("/carrito", { replace: true });
+              setProductoAgregado(producto.id);
+              guardarPendiente(null);
             }}>
-            {capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir y ver carrito"}
+            {capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir al carrito"}
           </button>
         )}</Sesion>
         <button type="button" className="btn btn-outline-dark" onClick={() => guardarPendiente(null)}>Volver a la camiseta</button>
@@ -195,7 +197,15 @@ function ItemDetailContainer({ productos }) {
           </button>
         )}
 
-        {agregado && <p className="success-message">Producto agregado al carrito.</p>}
+        {agregado && (
+          <div>
+            <p className="success-message" role="status">Camiseta añadida al carrito.</p>
+            <div className="d-flex flex-wrap gap-2">
+              <Link className="btn btn-dark" to="/carrito">Ir al carrito</Link>
+              <Link className="btn btn-outline-dark" to="/catalogo">Ver más camisas</Link>
+            </div>
+          </div>
+        )}
       </div>
 
       <section className="order-info">
