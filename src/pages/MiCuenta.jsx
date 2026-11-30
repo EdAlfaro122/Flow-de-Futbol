@@ -161,11 +161,35 @@ function DetallePedido({ id, admin, productos }) {
     }
   }
 
+  async function programarCorreo(campo) {
+    setOcupado(true);
+    setError("");
+    try {
+      await updateDoc(doc(db, "pedidos", id), { [campo]: "pendiente" });
+    } catch {
+      setError("No se pudo programar el correo. Actualiza el pedido y vuelve a intentarlo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   if (orden === undefined) return <p role="status">Cargando encargo…</p>;
   if (!orden) return <p role="alert">Este encargo no está disponible en tu cuenta.</p>;
   const saldo = orden.total - orden.abonado;
   const siguiente = siguienteEstado[orden.estado];
   const inicialEnRevision = orden.flujo === "spark" && orden.estado === "Inicial en revisión";
+  const correos = [
+    {
+      campo: "correoRecordatorioEstado",
+      titulo: "Enviar recordatorio de pago",
+      visible: saldo > 0 && orden.entregaEstimada && ["Encargo confirmado", "En preparación", "Listo para envío"].includes(orden.estado),
+    },
+    {
+      campo: "correoLlegadaEstado",
+      titulo: "Enviar aviso de llegada",
+      visible: orden.estado === "Listo para envío",
+    },
+  ];
   return (
     <section className="checkout-resumen">
       <h2>Encargo {id.slice(-8).toUpperCase()}</h2>
@@ -242,6 +266,26 @@ function DetallePedido({ id, admin, productos }) {
       {admin && siguiente && (
         <button className="btn btn-outline-dark" disabled={ocupado || (siguiente === "Enviado" && saldo > 0)}
           onClick={() => orden.flujo === "spark" ? actualizarSpark(siguiente, orden.abonado) : ejecutar("actualizarEncargo", { estado: siguiente })}>Marcar como {siguiente.toLowerCase()}</button>
+      )}
+      {admin && orden.flujo === "spark" && (
+        <div className="sesion-acciones">
+          {correos.map(({ campo, titulo, visible }) => {
+            const estado = orden[campo];
+            if (!visible && !estado) return null;
+            return (
+              <div key={campo}>
+                {estado ? (
+                  <p className="mb-0" role="status">{titulo.replace("Enviar ", "")} · {{
+                    pendiente: "En cola", reservado: "En proceso o pendiente de revisión", enviado: "Enviado", omitido: "Saldo pagado",
+                  }[estado]}</p>
+                ) : (
+                  <button type="button" className="btn btn-outline-dark" disabled={ocupado}
+                    onClick={() => programarCorreo(campo)}>{titulo}</button>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
       {error && <p role="alert" className="text-danger">{error}</p>}
       {errorHistorial && <p role="alert">No se pudo cargar el historial de abonos.</p>}

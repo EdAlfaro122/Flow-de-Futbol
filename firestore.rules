@@ -60,6 +60,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['marketing'])
         && request.resource.data.marketing is bool;
     }
+    function programarCorreo(campo) {
+      return !(campo in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([campo])
+        && request.resource.data[campo] == 'pendiente';
+    }
     match /pedidos/{id} {
       allow get: if verificado() && (resource == null || resource.data.uid == request.auth.uid || tienda());
       allow list: if verificado() && (resource.data.uid == request.auth.uid || tienda());
@@ -82,6 +87,12 @@ service cloud.firestore {
             && request.resource.data.abonado == resource.data.abonado
             && (request.resource.data.estado != 'Enviado' || resource.data.abonado == resource.data.total))
         );
+
+      allow update: if tienda() && resource.data.flujo == 'spark'
+        && ((resource.data.estado in ['Encargo confirmado', 'En preparación', 'Listo para envío']
+            && resource.data.abonado < resource.data.total && resource.data.entregaEstimada is timestamp
+            && programarCorreo('correoRecordatorioEstado'))
+          || (resource.data.estado == 'Listo para envío' && programarCorreo('correoLlegadaEstado')));
 
       match /comprobantes/{tipo} {
         allow get: if verificado() && (tienda() ||

@@ -65,11 +65,11 @@ function resumirPedido(pedido) {
   };
 }
 
-function pedidosConCorreoPendiente(campo) {
+function pedidosConCorreoPendiente(campo, valor = { booleanValue: true }) {
   return firestore(`${DOCUMENTOS}:runQuery`, "post", {
     structuredQuery: {
       from: [{ collectionId: "pedidos" }],
-      where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: { booleanValue: true } } },
+      where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: valor } },
       limit: 20,
     },
   });
@@ -91,6 +91,29 @@ function enviarAvisosDePago() {
           "Si tienes alguna duda, escríbenos por WhatsApp al 04123518274: https://wa.me/584123518274",
         ].join("\n\n"));
       marcarEnvio(enviado, "correoPagoPendiente", { booleanValue: false });
+    } catch (error) {
+      console.error(error.message);
+    }
+  }
+}
+
+function enviarSeguimiento(campo, asunto, redactar) {
+  for (const { document: pedido } of pedidosConCorreoPendiente(campo, { stringValue: "pendiente" })) {
+    if (!pedido || MailApp.getRemainingDailyQuota() === 0) break;
+    try {
+      const datos = pedido.fields;
+      const saldoPendiente = Number(datos.abonado.integerValue) < Number(datos.total.integerValue);
+      const mensaje = redactar(datos, saldoPendiente);
+      if (!mensaje) {
+        marcarEnvio(pedido, campo, { stringValue: "omitido" });
+        continue;
+      }
+      const correo = datos.comprador.mapValue.fields.email.stringValue;
+      const numero = pedido.name.split("/").pop().slice(-8).toUpperCase();
+      enviarUnaVez(pedido, campo, correo, `${asunto} · Encargo ${numero} · Flow de Fútbol`, [
+        mensaje,
+        "Gracias por comprar en Flow de Fútbol. Si tienes dudas, escríbenos por WhatsApp: https://wa.link/1d4u25",
+      ].join("\n\n"));
     } catch (error) {
       console.error(error.message);
     }
@@ -120,6 +143,16 @@ function enviarConfirmaciones() {
       }
     }
     enviarAvisosDePago();
+    enviarSeguimiento("correoRecordatorioEstado", "Recordatorio de pago", (datos, saldoPendiente) => {
+      if (!saldoPendiente) return null;
+      const fecha = Utilities.formatDate(new Date(datos.entregaEstimada.timestampValue), "America/Caracas", "dd/MM/yyyy");
+      return `¡Hola! La fecha estimada de llegada de tu camiseta es el ${fecha}. Antes de la entrega o el envío, recuerda completar el saldo de tu pedido. Puedes consultarlo en Mi cuenta: ${TIENDA}`;
+    });
+    enviarSeguimiento("correoLlegadaEstado", "¡Tu pedido ya llegó!", (_, saldoPendiente) =>
+      `¡Tu pedido ya llegó! Pronto te contactaremos para coordinar el retiro o el envío.${
+        saldoPendiente ? " También verificaremos el pago del saldo antes de la entrega." : ""
+      }`);
+
   } finally {
     bloqueo.releaseLock();
   }
