@@ -29,6 +29,7 @@ function ItemDetailContainer({ productos }) {
     return <p className="error-message">Producto no encontrado.</p>;
   }
 
+  const imagenCamisa = `${import.meta.env.BASE_URL}${producto.imagen.replace(/^\/+/, "")}`;
   const capacidad = Math.max(0, Number(producto.stock ?? 0) - carrito.reduce(
     (suma, item) => suma + (item.id === producto.id ? item.cantidad : 0), 0
   ));
@@ -81,7 +82,10 @@ function ItemDetailContainer({ productos }) {
     return (
       <main className="checkout">
         <h1>Guarda tu selección</h1>
-        <p>{pendiente.cantidad} × {producto.equipo} · Talla {pendiente.talla}</p>
+        <div className="seleccion-camisa">
+          <img src={imagenCamisa} alt="" width="80" height="80" />
+          <p>{pendiente.cantidad} × {producto.equipo} · Talla {pendiente.talla}</p>
+        </div>
         <p>Crea una cuenta o inicia sesión para añadir tu selección al carrito.</p>
         <Sesion modoInicial="crear">{() => (
           <button type="button" className="btn btn-dark" disabled={capacidad < pendiente.cantidad}
@@ -101,7 +105,7 @@ function ItemDetailContainer({ productos }) {
     <main className="product-detail">
       <div className="product-detail-image">
         <img
-          src={`${import.meta.env.BASE_URL}${producto.imagen.replace(/^\/+/, "")}`}
+          src={imagenCamisa}
           alt={`Camisa ${producto.equipo}`}
         />
       </div>

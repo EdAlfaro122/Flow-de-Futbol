@@ -209,3 +209,20 @@
     font-size: 40px;
   }
 }
+.seleccion-camisa {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.seleccion-camisa img {
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: .5rem;
+  background-color: #f4f4f4;
+}
+
+.seleccion-camisa p {
+  margin: 0;
+}
