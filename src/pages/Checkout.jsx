@@ -103,8 +103,14 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     <section className="checkout-resumen">
       <h2>Resumen de tu encargo</h2>
       <p>{nombreMedio[medio]} · {user.email}</p>
-      <ul>{carrito.map((item, i) => (
-        <li key={i}>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla}</li>
+      <ul className="pedido-productos checkout-productos">{carrito.map((item, i) => (
+        <li key={i}>
+          {item.imagen && (
+            <img src={`${import.meta.env.BASE_URL}${item.imagen.replace(/^\/+/, "")}`}
+              alt="" width="80" height="80" />
+          )}
+          <span>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla}</span>
+        </li>
       ))}</ul>
       {habilitado ? (
         <form className={`tienda-form${validacionVisible ? " was-validated" : ""}`} noValidate
@@ -114,9 +120,6 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
               campo.setCustomValidity(campo.value.trim() ? "" : "Completa este campo.");
             }
           }}>
-          <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
-          {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
-          <p className="instrucciones-pago">{pago.instrucciones}</p>
           <label>Método de entrega
             <select className="form-select" name="metodoEntrega" value={metodoEntrega} required
               onChange={(event) => setMetodoEntrega(event.target.value)}>
@@ -155,6 +158,12 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
               )}
             </fieldset>
           )}
+          <section className="checkout-datos-pago" aria-labelledby="checkout-titulo-pago">
+            <h3 id="checkout-titulo-pago">{medio === "VES" ? "Datos de pago móvil" : "Datos de Binance Pay"}</h3>
+            <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
+            {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
+            <p className="instrucciones-pago">{pago.instrucciones}</p>
+          </section>
           <label>{medio === "VES" ? "Inicial en USD equivalentes para pagar en Bs" : "Inicial en USDT"}
             <input className="form-control" type="number" inputMode="decimal" step="0.01"
               min={minimo / 100} max={total / 100} value={importe} required
@@ -164,7 +173,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
           <p id="checkout-inicial-ayuda" aria-live="polite" className={valido ? undefined : "text-danger"}>
             {inicial > total ? `La inicial no puede superar ${formato(total)} ${monedaInicial}.` : ayudaInicial}
           </p>
-          {valido && <p>Transfiere {monto(inicial)} y adjunta la captura. Revisaremos tu comprobante.</p>}
+          {valido && <p><strong>Transfiere {monto(inicial)} y adjunta la captura.</strong> Revisaremos tu comprobante.</p>}
           <label>Captura del pago
             <input className="form-control" type="file" accept="image/jpeg,image/png,image/webp" required
               onChange={(event) => setCaptura(event.target.files[0] ?? null)} />
