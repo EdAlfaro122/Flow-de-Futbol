@@ -337,7 +337,7 @@ function ListaPedidos({ uid, admin }) {
       <h2>{admin ? "Pedidos de la tienda" : "Mis encargos"}</h2>
       {pedidos === undefined && <p role="status">Cargando encargos…</p>}
       {pedidos === null && <p role="alert">No se pudieron cargar los encargos.</p>}
-      {pedidos?.length === 0 && <p>Todavía no hay encargos. {!admin && <Link to="/catalogo">Ver catálogo</Link>}</p>}
+      {pedidos?.length === 0 && <p>Todavía no hay encargos. {!admin && <Link to="/catalogo" className="btn btn-sm btn-outline-dark">Ver catálogo</Link>}</p>}
       {!!pedidos?.length && (
         <ul className="list-group">
           {pedidos.map((pedido) => (
@@ -365,10 +365,10 @@ export default function MiCuenta({ gestion = false, productos = [] }) {
         if (gestion && !admin) return <p role="alert">Esta página es exclusiva de la tienda.</p>;
         return (
           <div className="cuenta-panel">
-            {admin && !gestion && <Link to="/gestion">Gestionar encargos de la tienda</Link>}
+            {admin && !gestion && <Link to="/gestion" className="btn btn-sm btn-outline-dark me-auto">Gestionar encargos de la tienda</Link>}
             {id ? (
               <>
-                <Link to={gestion ? "/gestion" : "/mi-cuenta"}>Volver a los encargos</Link>
+                <Link to={gestion ? "/gestion" : "/mi-cuenta"} className="btn btn-sm btn-outline-dark me-auto">Volver a los encargos</Link>
                 <DetallePedido key={id} id={id} admin={gestion} productos={productos} />
               </>
             ) : <ListaPedidos uid={user.uid} admin={gestion} />}

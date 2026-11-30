@@ -5,7 +5,7 @@ function Footer() {
   return (
     <footer className="footer">
       <p>Todos los derechos reservados © 2026 Flow de Fútbol</p>
-      <p><Link to="/condiciones">Compra y privacidad</Link></p>
+      <p><Link to="/condiciones" className="btn btn-sm btn-outline-light">Compra y privacidad</Link></p>
 
       <div className="footer-socials">
   <a href="https://www.instagram.com/ffutbol_prime/" target="_blank" rel="noopener noreferrer">

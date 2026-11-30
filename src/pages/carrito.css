@@ -216,15 +216,6 @@
   }
 }
 
-@media (max-width: 767px) and (min-height: 650px) {
-  .carrito-total {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-}
-
 @media (min-width: 768px) {
   .carrito-contenido {
     grid-template-columns: minmax(0, 1.75fr) minmax(16rem, 1fr);

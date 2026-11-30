@@ -30,7 +30,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     setConfig(snap.data() ?? null);
   }, () => setConfig(null)), []);
 
-  if (!tarifa) return <p><Link to="/carrito">Elige el medio de pago en el carrito</Link>.</p>;
+  if (!tarifa) return <p><Link to="/carrito" className="btn btn-sm btn-outline-dark">Elige el medio de pago en el carrito</Link></p>;
   const pago = config?.[medio];
   const tasa = medio === "VES" ? pago?.tasaBsPorUsd : 1;
   const habilitado = pago?.activo === true && pago.instrucciones?.trim() &&
@@ -195,9 +195,9 @@ export default function Checkout({ tanda }) {
   return (
     <section className="checkout">
       <h1>Hacer un encargo</h1>
-      <p><Link to="/condiciones">Consulta las condiciones de compra y privacidad antes de pagar</Link>.</p>
+      <p><Link to="/condiciones" className="btn btn-sm btn-outline-dark">Consulta las condiciones de compra y privacidad antes de pagar</Link></p>
       <AvisoTanda tanda={tanda} />
-      {!carrito.length ? <p>Tu carrito está vacío. <Link to="/catalogo">Ver catálogo</Link></p> :
+      {!carrito.length ? <p>Tu carrito está vacío. <Link to="/catalogo" className="btn btn-sm btn-outline-dark">Ver catálogo</Link></p> :
         !tanda || tanda.cerrada ? <p>El checkout abre cuando haya una tanda con fecha de entrega vigente.</p> : (
           <Sesion>{({ user }) => <CrearEncargo key={medio} medio={medio} carrito={carrito} vaciarCarrito={vaciarCarrito} user={user} tanda={tanda} />}</Sesion>
         )}

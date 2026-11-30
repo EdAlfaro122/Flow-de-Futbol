@@ -12,7 +12,7 @@ export default function Condiciones() {
       <h2>Datos de tu encargo</h2>
       <p>Usamos tu correo para gestionar tu cuenta. Solicitamos tu nombre, teléfono y método de entrega para coordinar el pedido. Para envíos también solicitamos tu cédula, ciudad y los datos de la agencia. Guardamos el comprobante para revisar el pago. Tu comprobante está disponible desde tu cuenta y para el equipo de la tienda.</p>
       <p>Puedes cambiar en Mi cuenta si quieres recibir novedades y ofertas. Para consultar tus datos o solicitar una corrección, comunícate con la tienda.</p>
-      <p><a href="https://wa.me/584123518274">Contactar a Flow de Fútbol por WhatsApp</a></p>
+      <p><a href="https://wa.me/584123518274" className="btn btn-sm btn-outline-dark">Contactar a Flow de Fútbol por WhatsApp</a></p>
     </section>
   );
 }
