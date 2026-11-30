@@ -96,7 +96,7 @@ function ItemDetailContainer({ productos }) {
             {capacidad < pendiente.cantidad ? "Cantidad no disponible" : "Añadir y ver carrito"}
           </button>
         )}</Sesion>
-        <button type="button" className="btn btn-link" onClick={() => guardarPendiente(null)}>Volver a la camiseta</button>
+        <button type="button" className="btn btn-outline-dark" onClick={() => guardarPendiente(null)}>Volver a la camiseta</button>
       </main>
     );
   }

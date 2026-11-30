@@ -75,7 +75,7 @@ export default function Sesion({ children, modoInicial = "entrar" }) {
                 await sendEmailVerification(sesion.user);
                 setMensaje("Enviamos otro enlace de verificación.");
               })}>Reenviar enlace</button>
-            <button type="button" className="btn btn-link" disabled={ocupado}
+            <button type="button" className="btn btn-outline-dark" disabled={ocupado}
               onClick={() => ejecutar(() => signOut(auth))}>Cerrar sesión</button>
           </div>
         </>
@@ -96,7 +96,7 @@ export default function Sesion({ children, modoInicial = "entrar" }) {
           <div className="sesion-acciones">
             {Object.entries({ entrar: "Iniciar sesión", crear: "Crear cuenta", recuperar: "Olvidé mi contraseña" })
               .filter(([clave]) => clave !== modo).map(([clave, titulo]) => (
-                <button key={clave} type="button" className="btn btn-link" disabled={ocupado}
+                <button key={clave} type="button" className="btn btn-outline-dark" disabled={ocupado}
                   onClick={() => { setModo(clave); setMensaje(""); }}>{titulo}</button>
               ))}
           </div>

@@ -85,7 +85,7 @@ function Carrito({ tanda }) {
               </div>
 
                 <p className="producto-subtotal">
-                  {usd(precios.USDT.unitario * producto.cantidad)} por USDT o el equivalente a {usd(precios.VES.unitario * producto.cantidad)} en Bs
+                  {usd(precios.USDT.unitario * producto.cantidad)} / ${(precios.VES.unitario * producto.cantidad / 100).toFixed(2)} Bs BCV.
                 </p>
 
                 <button
@@ -103,20 +103,26 @@ function Carrito({ tanda }) {
       </section>
 
       <div className="carrito-total">
-        <h2>Total del carrito</h2>
-        <p>{usd(precios.USDT.unitario * unidades)} por USDT</p>
-        <p>{usd(precios.VES.unitario * unidades)} Bs BCV</p>
-
-        <label>Moneda de pago
+        <label className="carrito-medio">Método de pago
           <select className="form-select" value={medio} onChange={(event) => setMedio(event.target.value)}>
-            <option value="">Cómo pagar</option>
+            <option value="" disabled>Selecciona cómo pagar</option>
             <option value="USDT">USDT (Binance)</option>
             <option value="VES">Pago móvil (Bs)</option>
           </select>
         </label>
-        {medio && <p>Inicial mínima {medio === "VES"
-          ? `equivalente a ${usd(inicialMinima(medio, unidades))} en Bs`
-          : `${inicialMinima(medio, unidades) / 100} USDT`}</p>}
+        <div className="carrito-importes" aria-live="polite">
+          {medio && (
+            <>
+              <h2>Total del carrito</h2>
+              <p><strong>{medio === "VES"
+                ? `$${(precios.VES.unitario * unidades / 100).toFixed(2)} Bs BCV`
+                : `${(precios.USDT.unitario * unidades / 100).toFixed(2)} USDT`}</strong></p>
+              <p>{medio === "VES"
+                ? `Inicial mínima de $${inicialMinima(medio, unidades) / 100} Bs BCV.`
+                : `Inicial mínima de ${inicialMinima(medio, unidades) / 100} USDT.`}</p>
+            </>
+          )}
+        </div>
         <button
           disabled={!medio || !tanda || tanda.cerrada}
           className="checkout-button"

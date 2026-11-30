@@ -130,7 +130,15 @@
 
 .carrito-total h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.1rem;
+}
+
+.carrito-importes p {
+  margin: 0;
+}
+
+.carrito-medio {
+  width: 100%;
 }
 
 .carrito-total button {
@@ -202,13 +210,19 @@
 /* Botones y total */
   .carrito-total {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
   }
 
-  .carrito-total h2 {
-    margin-right: auto;
+  .carrito-medio {
+    width: auto;
+  }
+
+  .carrito-importes {
+    flex: 1;
+    min-width: max-content;
   }
 
   .carrito-total button {

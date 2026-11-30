@@ -16,7 +16,7 @@ function Footer() {
     <img src={`${import.meta.env.BASE_URL}images/tiktok-logo.png`} alt="TikTok" />
   </a>
 
-  <a href="https://wa.me/c/584123518274" target="_blank" rel="noopener noreferrer">
+  <a href="https://wa.link/1d4u25" target="_blank" rel="noopener noreferrer">
     <img src={`${import.meta.env.BASE_URL}images/whatsapp-logo.png`} alt="WhatsApp" />
   </a>
 </div>
