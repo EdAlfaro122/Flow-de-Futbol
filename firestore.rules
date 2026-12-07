@@ -16,19 +16,67 @@ service cloud.firestore {
     function texto(valor, maximo) {
       return valor is string && valor.size() > 0 && valor.size() <= maximo;
     }
+    function totalValido(d, subtotal) {
+      return (!('codigoDescuento' in d) && d.total == subtotal)
+        || (d.codigoDescuento == 'NAVIDAD10'
+          && request.time < timestamp.date(2026, 12, 7) + duration.value(4, 'h')
+          && d.total == subtotal - 1000);
+    }
+    function contarProducto(linea, base) {
+      let cantidad = linea.cantidad;
+      let manga = linea.get('manga', 'corta');
+      let modelos = [
+        '0EFD5xu1HjthUd1X4WgP',
+        'camisa-barca-2006-img-2570-jpg',
+        'camisa-especial-kroos-1',
+        'camisa-barca-2012-img-4751',
+        'camisa-madrid-2017-kiev-img-4298',
+        'camisa-man-united-ronaldo-2008-img-6780'
+      ];
+      // Con un máximo de 30 × 300 unidades, los múltiplos de 10000
+      // permiten contar las mangas largas en la misma suma.
+      return cantidad is int && cantidad >= 1 && cantidad <= 300
+        ? (manga == 'corta' && linea.precio == base ? cantidad :
+          (manga == 'larga' && linea.precio == base + 500 && linea.id in modelos
+            ? cantidad * 10001 : -100000000))
+        : -100000000;
+    }
+    function contarLinea(lineas, i, base) {
+      return i < lineas.size() ? contarProducto(lineas[i], base) : 0;
+    }
+    function contarBloque(lineas, i, base) {
+      return contarLinea(lineas, i, base) + contarLinea(lineas, i + 1, base)
+        + contarLinea(lineas, i + 2, base) + contarLinea(lineas, i + 3, base)
+        + contarLinea(lineas, i + 4, base);
+    }
+    function conteoBloques(d) {
+      return d.get('conteoBloques', [d.unidades, 0, 0, 0, 0, 0]);
+    }
+    function precioValido(d, base) {
+      let mangasLargas = d.get('unidadesMangaLarga', 0);
+      let bloques = conteoBloques(d);
+      return mangasLargas is int && mangasLargas >= 0 && mangasLargas <= d.unidades
+        && bloques is list && bloques.size() == 6
+        && totalValido(d, d.unidades * base + mangasLargas * 500)
+        && d.unidades + mangasLargas * 10000 == bloques[0] + bloques[1] + bloques[2] + bloques[3] + bloques[4] + bloques[5]
+        && bloques[0] == contarBloque(d.productos, 0, base);
+    }
+    function bloqueRegistrado(id, d, i) {
+      return d.productos.size() <= i * 5 ? conteoBloques(d)[i] == 0 :
+        getAfter(/databases/$(database)/documents/pedidos/$(id)/validaciones/$(string(i))).data.fecha == request.time;
+    }
     function pedidoNuevo(d) {
-      let tanda = get(/databases/$(database)/documents/configuracionPublica/tanda).data;
       let config = get(/databases/$(database)/documents/configuracionPublica/pagos).data;
-      return d.keys().hasOnly(['uid', 'flujo', 'medio', 'tasa', 'unidades', 'total', 'inicial',
-        'montoInicial', 'abonado', 'estado', 'fecha', 'entregaEstimada', 'comprador', 'entrega', 'productos', 'correoPendiente'])
+      return d.keys().hasOnly(['uid', 'flujo', 'medio', 'tasa', 'unidades', 'unidadesMangaLarga', 'conteoBloques', 'total', 'inicial',
+        'montoInicial', 'abonado', 'estado', 'fecha', 'comprador', 'entrega', 'productos', 'correoPendiente', 'codigoDescuento'])
         && d.uid == request.auth.uid && d.flujo == 'spark' && d.fecha == request.time
         && d.estado == 'Inicial en revisión' && d.abonado == 0 && d.correoPendiente == true
-        && request.time < tanda.cierre && tanda.entrega > tanda.cierre && d.entregaEstimada == tanda.entrega
         && d.unidades is int && d.unidades >= 1 && d.unidades <= 300
+        && d.productos is list && d.productos.size() >= 1 && d.productos.size() <= 30
         && ((d.medio == 'VES' && config.VES.activo == true && d.tasa == config.VES.tasaBsPorUsd
-          && d.total == d.unidades * 5500 && d.inicial == d.unidades * 1500)
+          && precioValido(d, 4500) && d.inicial == d.unidades * 1500)
           || (d.medio == 'USDT' && config.USDT.activo == true && d.tasa == 1
-          && d.total == d.unidades * 4500 && d.inicial == d.unidades * 1000))
+          && precioValido(d, 3500) && d.inicial == d.unidades * 1000))
         && d.tasa is number && d.tasa > 0 && d.tasa <= 10000000
         && d.montoInicial is int && d.montoInicial >= d.inicial && d.montoInicial <= d.total
         && d.comprador.keys().hasOnly(['email', 'nombre', 'telefono']) && d.comprador.email == request.auth.token.email
@@ -39,8 +87,7 @@ service cloud.firestore {
             && ((d.entrega.metodo == 'mrw' && d.entrega.agencia == 'MRW')
               || (d.entrega.metodo == 'otraAgencia' && texto(d.entrega.agencia, 80))))
           || (d.entrega.keys().hasOnly(['estado', 'ciudad', 'direccion'])
-            && texto(d.entrega.estado, 80) && texto(d.entrega.ciudad, 80) && texto(d.entrega.direccion, 250)))
-        && d.productos is list && d.productos.size() >= 1 && d.productos.size() <= 30;
+            && texto(d.entrega.estado, 80) && texto(d.entrega.ciudad, 80) && texto(d.entrega.direccion, 250)));
     }
     function siguienteEstado(antes, despues) {
       return (antes == 'Encargo confirmado' && despues == 'En preparación')
@@ -66,9 +113,16 @@ service cloud.firestore {
         && request.resource.data[campo] == 'pendiente';
     }
     match /pedidos/{id} {
+      function bloquesRegistrados(d) {
+        // Cada bloque adicional se comprueba en su propia escritura de la
+        // misma transacción para respetar el límite de evaluación de reglas.
+        return bloqueRegistrado(id, d, 1) && bloqueRegistrado(id, d, 2)
+          && bloqueRegistrado(id, d, 3) && bloqueRegistrado(id, d, 4) && bloqueRegistrado(id, d, 5);
+      }
       allow get: if verificado() && (resource == null || resource.data.uid == request.auth.uid || tienda());
       allow list: if verificado() && (resource.data.uid == request.auth.uid || tienda());
       allow create: if verificado() && pedidoNuevo(request.resource.data)
+        && bloquesRegistrados(request.resource.data)
         && existsAfter(/databases/$(database)/documents/pedidos/$(id)/comprobantes/inicial);
       allow update: if tienda() && resource.data.flujo == 'spark'
         && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'abonado'])
@@ -103,6 +157,17 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['imagen'])
           && request.resource.data.imagen is bytes
           && request.resource.data.imagen.size() > 0 && request.resource.data.imagen.size() <= 700000;
+      }
+      match /validaciones/{bloque} {
+        function bloqueValido(i) {
+          let d = getAfter(/databases/$(database)/documents/pedidos/$(id)).data;
+          let base = d.medio == 'VES' ? 4500 : 3500;
+          return d.uid == request.auth.uid && d.fecha == request.time && d.productos.size() > 5 * i
+            && conteoBloques(d)[i] == contarBloque(d.productos, 5 * i, base);
+        }
+        allow create: if verificado() && bloque in ['1', '2', '3', '4', '5']
+          && request.resource.data.keys().hasOnly(['fecha']) && request.resource.data.fecha == request.time
+          && bloqueValido(int(bloque));
       }
       match /abonos/{abono} {
         allow read: if verificado() && (tienda() ||

@@ -15,6 +15,7 @@ function leerCarrito(uid) {
 
 function mismaLinea(a, b) {
   return a.id === b.id && a.talla === b.talla && a.dorsal === b.dorsal &&
+    (a.manga ?? "corta") === (b.manga ?? "corta") &&
     a.nombrePersonalizado === b.nombrePersonalizado &&
     a.numeroPersonalizado === b.numeroPersonalizado;
 }

@@ -140,6 +140,15 @@
   gap: .25rem;
 }
 
+.carrito-codigo {
+  display: grid;
+  gap: .5rem;
+}
+
+.carrito-codigo button {
+  justify-self: start;
+}
+
 .carrito-importes:empty {
   display: none;
 }
@@ -166,7 +175,7 @@
 .carrito-total .checkout-button {
   width: 100%;
   margin: 0;
-  padding: .7rem 1.25rem;
+  padding: .75em 1.5em;
   border: 0;
   border-radius: 8px;
   background: #111;

@@ -93,7 +93,7 @@ export default function Sesion({ children, modoInicial = "entrar" }) {
               {modo === "recuperar" ? "Enviar enlace" : modo === "crear" ? "Registrarme" : "Entrar"}
             </button>
           </form>
-          <div className="sesion-acciones mt-3 mt-md-0">
+          <div className="sesion-acciones mt-3">
             {Object.entries({ entrar: "Iniciar sesión", crear: "Crear cuenta", recuperar: "Olvidé mi contraseña" })
               .filter(([clave]) => clave !== modo).map(([clave, titulo]) => (
                 <button key={clave} type="button" className="btn btn-outline-dark" disabled={ocupado}

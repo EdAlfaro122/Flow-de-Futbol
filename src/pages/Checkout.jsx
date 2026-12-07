@@ -2,15 +2,15 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { doc, onSnapshot } from "firebase/firestore";
 import { CartContext } from "../context/CartContext";
-import AvisoTanda from "../components/AvisoTanda";
 import Sesion from "../components/Sesion";
 import { db } from "../firebase/config";
 import { prepararComprobante, referenciaPedido, guardarPedido } from "../firebase/pedidosSpark";
-import { centavos, metodosEntrega, nombreMedio } from "../firebase/tienda";
-import { inicialMinima, precios } from "../../functions/precios";
+import { centavos, metodosEntrega, nombreMedio, usd } from "../firebase/tienda";
+import { admiteDorsal } from "../../functions/dorsales";
+import { descuentoNavidad, inicialMinima, nombreManga, precioCamiseta, precios, subtotalCarrito } from "../../functions/precios";
 import "./checkout.css";
 
-function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
+function CrearEncargo({ carrito, vaciarCarrito, user, medio, codigo }) {
   const navigate = useNavigate();
   const tarifa = Object.hasOwn(precios, medio) ? precios[medio] : null;
   const [config, setConfig] = useState(undefined);
@@ -31,11 +31,16 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   }, () => setConfig(null)), []);
 
   if (!tarifa) return <p><Link to="/carrito" className="btn btn-sm btn-outline-dark">Elige el medio de pago en el carrito</Link></p>;
+  const descuento = descuentoNavidad(codigo);
+  if (codigo && !descuento) {
+    return <p>El código ya no está disponible. Si ya pagaste, contáctanos antes de reintentar. <Link to="/carrito">Volver al carrito</Link></p>;
+  }
   const pago = config?.[medio];
   const tasa = medio === "VES" ? pago?.tasaBsPorUsd : 1;
   const habilitado = pago?.activo === true && pago.instrucciones?.trim() &&
     Number.isFinite(tasa) && tasa > 0 && tasa <= 1e7;
-  const total = unidades * tarifa.unitario;
+  const subtotal = subtotalCarrito(medio, carrito);
+  const total = subtotal - descuento;
   const inicial = centavos(importe);
   const valido = inicial >= minimo && inicial <= total;
   const formato = (cent) => (cent / 100).toLocaleString("es-VE", {
@@ -47,6 +52,10 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
 
   async function crear(event) {
     event.preventDefault();
+    if (codigo && !descuentoNavidad(codigo)) {
+      setError("La promoción venció. Vuelve al carrito para revisar el total.");
+      return;
+    }
     const formulario = event.currentTarget;
     setValidacionVisible(true);
     for (const campo of formulario.querySelectorAll('input[required]:not([type="file"]):not([type="number"])')) {
@@ -57,7 +66,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
       return;
     }
     if (envio.current || !valido || !Object.hasOwn(metodosEntrega, metodoEntrega) ||
-      !captura || !habilitado || tanda.cerrada) return;
+      !captura || !habilitado) return;
     const datos = new FormData(formulario);
     const campo = (nombre) => datos.get(nombre)?.trim() ?? "";
     const entrega = metodoEntrega === "mrw" ? {
@@ -73,12 +82,13 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     const pedido = {
       uid: user.uid, medio, total, unidades, inicial: minimo, montoInicial: inicial,
       abonado: 0, estado: "Inicial en revisión", flujo: "spark", correoPendiente: true,
-      tasa, entregaEstimada: tanda.entrega,
+      ...(descuento && { codigoDescuento: codigo }),
+      tasa,
       comprador: { email: user.email, nombre: campo("nombre"), telefono: campo("telefono") },
       entrega,
-      productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, cantidad, imagen, nombrePersonalizado, numeroPersonalizado }) => ({
-        id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal,
-        cantidad, ...(imagen && { imagen }), precio: tarifa.unitario, nombrePersonalizado: nombrePersonalizado ?? "",
+      productos: carrito.map(({ id, equipo, equipacion, temporada, talla, dorsal, manga = "corta", cantidad, imagen, nombrePersonalizado, numeroPersonalizado }) => ({
+        id: String(id), equipo, equipacion: equipacion ?? "", temporada: temporada ?? "", talla, dorsal, manga,
+        cantidad, ...(imagen && { imagen }), precio: precioCamiseta(medio, manga), nombrePersonalizado: nombrePersonalizado ?? "",
         numeroPersonalizado: numeroPersonalizado ?? "",
       })),
     };
@@ -92,7 +102,9 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
       vaciarCarrito();
       navigate(`/mi-cuenta/${intento.current.id}`, { replace: true });
     } catch {
-      setError("No pudimos registrar tu encargo. Comprueba que la captura sea legible y que la tanda siga abierta, y reintenta.");
+      setError(codigo && !descuentoNavidad(codigo)
+        ? "La promoción venció. Si ya pagaste, contáctanos antes de reintentar."
+        : "No pudimos registrar tu encargo. Comprueba que la captura sea legible y vuelve a intentar.");
     } finally {
       envio.current = false;
       setOcupado(false);
@@ -103,13 +115,17 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
     <section className="checkout-resumen">
       <h2>Resumen de tu encargo</h2>
       <p>{nombreMedio[medio]} · {user.email}</p>
+      <p>Fecha de entrega por confirmar.</p>
+      {medio === "USDT" && (
+        <p>Ahorras el equivalente a {usd(subtotalCarrito("VES", carrito) - subtotal)} frente al precio en Bs.</p>
+      )}
       <ul className="pedido-productos checkout-productos">{carrito.map((item, i) => (
         <li key={i}>
           {item.imagen && (
             <img src={`${import.meta.env.BASE_URL}${item.imagen.replace(/^\/+/, "")}`}
               alt="" width="80" height="80" />
           )}
-          <span>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla}</span>
+          <span>{item.cantidad} × {item.equipo} · {item.equipacion} · Talla {item.talla} · {nombreManga[item.manga ?? "corta"]}</span>
         </li>
       ))}</ul>
       {habilitado ? (
@@ -160,6 +176,7 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
           )}
           <section className="checkout-datos-pago" aria-labelledby="checkout-titulo-pago">
             <h3 id="checkout-titulo-pago">{medio === "VES" ? "Datos de pago móvil" : "Datos de Binance Pay"}</h3>
+            {descuento > 0 && <p>Descuento navideño aplicado · −{monto(descuento)}</p>}
             <p><strong>Total {monto(total)} · Inicial mínima {monto(minimo)}</strong></p>
             {medio === "VES" && <p>Tasa aplicada {tasa.toLocaleString("es-VE", { maximumFractionDigits: 8 })} Bs por USD. La inicial se calcula por camiseta.</p>}
             <p className="instrucciones-pago">{pago.instrucciones}</p>
@@ -188,19 +205,34 @@ function CrearEncargo({ carrito, vaciarCarrito, user, tanda, medio }) {
   );
 }
 
-export default function Checkout({ tanda }) {
+export default function Checkout({ productos }) {
   const [parametros] = useSearchParams();
-  const medio = parametros.get("medio");
+  const medio = parametros.get("medio") ?? "VES";
+  const codigo = parametros.get("codigo");
   const { carrito, vaciarCarrito } = useContext(CartContext);
+  const lineas = carrito.map(item => {
+    const idCarrito = String(item.id);
+    const producto = productos.find(({ id, idAnterior }) =>
+      id === idCarrito || (idAnterior != null && String(idAnterior) === idCarrito));
+    const dorsal = item.dorsal || "Sin dorsal";
+    if (!producto || !admiteDorsal(producto, dorsal)) return null;
+    return {
+      ...item, dorsal, id: producto.id, equipo: producto.equipo,
+      equipacion: producto.equipacion, temporada: producto.temporada,
+    };
+  });
+  const actualizarCarrito = lineas.includes(null);
   return (
     <section className="checkout">
       <h1>Hacer un encargo</h1>
-      <p><Link to="/condiciones" className="btn btn-sm btn-outline-dark">Consulta las condiciones de compra y privacidad antes de pagar</Link></p>
-      <AvisoTanda tanda={tanda} />
-      {!carrito.length ? <p>Tu carrito está vacío. <Link to="/catalogo" className="btn btn-sm btn-outline-dark">Ver catálogo</Link></p> :
-        !tanda || tanda.cerrada ? <p>El checkout abre cuando haya una tanda con fecha de entrega vigente.</p> : (
-          <Sesion>{({ user }) => <CrearEncargo key={medio} medio={medio} carrito={carrito} vaciarCarrito={vaciarCarrito} user={user} tanda={tanda} />}</Sesion>
-        )}
+      <p className="text-center"><Link to="/condiciones" className="btn btn-sm btn-outline-dark">Consulta las condiciones de compra y privacidad antes de pagar</Link></p>
+      {!carrito.length ? (
+        <p>Tu carrito está vacío. <Link to="/catalogo" className="btn btn-sm btn-outline-dark">Ver catálogo</Link></p>
+      ) : actualizarCarrito ? (
+        <p role="alert">Hay camisetas o dorsales en tu carrito que ya no están disponibles. <Link to="/carrito">Vuelve al carrito</Link> para quitar esas selecciones y elige de nuevo en el catálogo.</p>
+      ) : (
+        <Sesion>{({ user }) => <CrearEncargo key={medio} medio={medio} codigo={codigo} carrito={lineas} vaciarCarrito={vaciarCarrito} user={user} />}</Sesion>
+      )}
     </section>
   );
 }

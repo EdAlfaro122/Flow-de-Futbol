@@ -1,4 +1,4 @@
-import { Bytes, collection, doc, getDocFromServer, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
+import { Bytes, collection, doc, getDocFromServer, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "./config";
 
 export async function prepararComprobante(archivo) {
@@ -31,12 +31,22 @@ export function referenciaPedido() {
 }
 
 export async function guardarPedido(ref, pedido, captura) {
+  const lineasPorBloque = 5;
+  const conteoBloques = Array(6).fill(0);
+  let unidadesMangaLarga = 0;
+  pedido.productos.forEach(({ cantidad, manga }, i) => {
+    const largas = manga === "larga" ? cantidad : 0;
+    unidadesMangaLarga += largas;
+    conteoBloques[Math.floor(i / lineasPorBloque)] += cantidad + largas * 10000;
+  });
+
   await runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) return;
-    tx.set(ref, {
-      ...pedido, fecha: serverTimestamp(), entregaEstimada: Timestamp.fromMillis(pedido.entregaEstimada),
-    });
+    tx.set(ref, { ...pedido, unidadesMangaLarga, conteoBloques, fecha: serverTimestamp() });
     tx.set(doc(ref, "comprobantes", "inicial"), { imagen: captura });
+    for (let i = 1; i * lineasPorBloque < pedido.productos.length; i++) {
+      tx.set(doc(ref, "validaciones", String(i)), { fecha: serverTimestamp() });
+    }
   });
 }
 

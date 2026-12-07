@@ -4,6 +4,11 @@ import app from "./config";
 
 export const auth = app ? getAuth(app) : null;
 const funciones = app ? getFunctions(app) : null;
+const fechaCaracas = new Intl.DateTimeFormat("es-VE", {
+  dateStyle: "long", timeZone: "America/Caracas",
+});
+
+export const fechaEntrega = (entrega) => fechaCaracas.format(entrega);
 
 export async function llamar(nombre, datos) {
   if (!funciones) throw new Error("La tienda aún debe configurar Firebase.");

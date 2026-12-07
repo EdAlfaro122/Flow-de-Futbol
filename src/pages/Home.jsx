@@ -2,11 +2,10 @@ import HeroCarousel from "../components/HeroCarousel";
 import ProductCard from "../components/ProductCard";
 import { Link } from "react-router-dom";
 
-function Home({ productos, aviso }) {
+function Home({ productos }) {
   return (
     <>
       <HeroCarousel />
-      {aviso}
 
       <section className="about-section">
         <h2>Flow de Fútbol</h2>

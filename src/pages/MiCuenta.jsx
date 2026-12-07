@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { Link, useParams } from "react-router-dom";
 import Sesion from "../components/Sesion";
-import { fechaEntrega } from "../firebase/tanda";
 import { db } from "../firebase/config";
-import { centavos, llamar, nombreEntrega, nombreMedio, usd } from "../firebase/tienda";
+import { centavos, fechaEntrega, llamar, nombreEntrega, nombreMedio, usd } from "../firebase/tienda";
 import { descargarComprobante } from "../firebase/pedidosSpark";
+import { nombreManga } from "../../functions/precios";
 import "./checkout.css";
 
 const siguienteEstado = {
@@ -221,7 +221,7 @@ function DetallePedido({ id, admin, productos }) {
           return (
             <li key={i}>
               {imagenLocal && <img src={`${import.meta.env.BASE_URL}${imagen}`} alt="" loading="lazy" />}
-              <span>{item.cantidad} × {item.equipo} · {item.equipacion} · {item.temporada} · Talla {item.talla} · {
+              <span>{item.cantidad} × {item.equipo} · {item.equipacion} · {item.temporada} · Talla {item.talla}{item.manga && ` · ${nombreManga[item.manga]}`} · {
                 item.dorsal === "personalizado" ? `${item.nombrePersonalizado} #${item.numeroPersonalizado}` : item.dorsal
               }</span>
             </li>

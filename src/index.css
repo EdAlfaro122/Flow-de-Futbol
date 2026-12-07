@@ -187,26 +187,9 @@ CSS Para el filtro
 }
 
 
-.aviso-tanda {
-  display: grid;
-  gap: 0.25rem;
-  width: min(92%, 70rem);
-  margin: 1rem auto;
-  padding: 1rem;
-  border: 1px solid #e6bc68;
-  border-radius: 0.5rem;
-  background: #fff0c8;
-  color: #533000;
-  text-align: center;
-  font-size: 0.95rem;
-}
-
-.aviso-tanda strong {
-  font-size: 1.125rem;
-}
-
-.checkout .aviso-tanda {
-  width: 100%;
+:is(a, button):has(> span.boton-avance) {
+  padding-block: .75em;
+  padding-inline: 1.5em;
 }
 
 .boton-avance {

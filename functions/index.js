@@ -3,7 +3,8 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
-import { inicialMinima, precios } from "./precios.js";
+import { admiteMangaLarga, inicialMinima, precioCamiseta } from "./precios.js";
+import { admiteDorsal } from "./dorsales.js";
 
 initializeApp();
 const db = getFirestore();
@@ -68,34 +69,24 @@ export const crearPedido = onCall(async (request) => {
   return db.runTransaction(async (tx) => {
     const existente = await tx.get(ref);
     if (existente.exists) return { id: ref.id };
-    const [config, tandaDoc] = await tx.getAll(
-      db.doc("configuracion/pagos"), db.doc("configuracionPublica/tanda")
-    );
-    const calendario = tandaDoc.data();
-    if (tandaDoc.exists) {
-      const cierre = calendario.cierre?.toMillis?.();
-      const entrega = calendario.entrega?.toMillis?.();
-      exigir(Number.isFinite(cierre) && entrega > cierre,
-        "El calendario de encargos aún no está disponible.", "failed-precondition");
-      exigir(Date.now() < cierre, "La tanda de encargos ya cerró.", "failed-precondition");
-    }
+    const config = await tx.get(db.doc("configuracion/pagos"));
     const pago = ajuste(medio, config.data());
     const ids = [...new Set(lineas.map((linea) => idValido(linea?.id)))];
     const docs = await tx.getAll(...ids.map((id) => db.collection("productos").doc(id)));
     const catalogo = new Map(docs.map((doc) => [doc.id, doc.data()]));
     const cantidades = new Map();
     const productos = lineas.map((linea) => {
-      const { id, talla, dorsal, cantidad } = linea;
+      const { id, talla, dorsal, cantidad, manga = "corta" } = linea;
       const producto = catalogo.get(id);
-      exigir(producto && producto.moneda === "USD" && producto.tallas?.includes(talla),
+      exigir(producto && producto.archivado !== true && producto.moneda === "USD" && producto.tallas?.includes(talla),
         "Una talla o camisa ya no está disponible.");
       exigir(Number.isInteger(cantidad) && cantidad > 0, "Cantidad inválida.");
       const acumulado = (cantidades.get(id) ?? 0) + cantidad;
       exigir(acumulado <= producto.stock, "La cantidad excede lo disponible para encargo.");
       cantidades.set(id, acumulado);
-      exigir(dorsal === "Sin dorsal" || dorsal === "personalizado" ||
-        producto.dorsales?.includes(dorsal), "Dorsal inválido.");
-      const precio = precios[medio].unitario;
+      exigir(admiteDorsal(producto, dorsal), "Dorsal inválido.");
+      exigir(manga === "corta" || (manga === "larga" && admiteMangaLarga(id)), "Tipo de manga no disponible.");
+      const precio = precioCamiseta(medio, manga);
       const personalizacion = dorsal === "personalizado" ? {
         nombrePersonalizado: texto(linea.nombrePersonalizado, 50),
         numeroPersonalizado: texto(linea.numeroPersonalizado, 3),
@@ -104,7 +95,7 @@ export const crearPedido = onCall(async (request) => {
         /^\d{1,3}$/.test(personalizacion.numeroPersonalizado), "Número de dorsal inválido.");
       return {
         id, equipo: producto.equipo, equipacion: producto.equipacion ?? "",
-        temporada: producto.temporada ?? "", talla, dorsal, cantidad, precio, ...personalizacion,
+        temporada: producto.temporada ?? "", talla, dorsal, manga, cantidad, precio, ...personalizacion,
       };
     });
     const total = productos.reduce((suma, item) => suma + item.precio * item.cantidad, 0);
@@ -115,7 +106,6 @@ export const crearPedido = onCall(async (request) => {
       "La inicial debe cubrir el mínimo y no puede superar el total del encargo.");
     tx.create(ref, {
       uid, comprador, entrega, productos, total, inicial: minimo, montoInicial, medio, pago, abonado: 0,
-      ...(calendario ? { entregaEstimada: calendario.entrega } : {}),
       pendiente: null, estado: "Esperando inicial", fecha: fecha(),
     });
     return { id: ref.id };

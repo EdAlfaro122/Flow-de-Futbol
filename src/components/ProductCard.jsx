@@ -1,6 +1,6 @@
 import "./ProductCard.css";
-import PreciosEncargo from "./PreciosEncargo";
 import { Link } from "react-router-dom";
+import { precios } from "../../functions/precios";
 
 function ProductCard({ producto, mostrarDestacado = false }) {
   return (
@@ -17,6 +17,7 @@ function ProductCard({ producto, mostrarDestacado = false }) {
 
         <div className="product-tags">
           <span className="product-tag">Por encargo</span>
+          {producto.retro === true && <span className="product-tag">Retro</span>}
           {mostrarDestacado && producto.esDestacado && (
             <span className="product-tag product-tag-destacado">Las más pedidas</span>
           )}
@@ -28,13 +29,16 @@ function ProductCard({ producto, mostrarDestacado = false }) {
           {producto.equipacion} · {producto.temporada}
         </p>
 
-        <PreciosEncargo className="product-deposit" />
+        <div className="product-deposit">
+          <div><strong>USD:</strong> ${precios.USDT.unitario / 100} USD · <span>Inicial: ${precios.USDT.inicial / 100}.</span></div>
+          <div><strong>BS:</strong> ${precios.VES.unitario / 100} Bs BCV · <span>Inicial: ${precios.VES.inicial / 100}.</span></div>
+        </div>
 
         <Link
           to={`/producto/${producto.id}`}
           className="product-button"
         >
-          Encargar
+          <span className="boton-avance">Encargar</span>
         </Link>
 
       </div>

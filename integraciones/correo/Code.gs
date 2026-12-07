@@ -1,6 +1,6 @@
 const PROYECTO = "mi-app-react-67b2e";
 const AVISOS_TIENDA = PropertiesService.getScriptProperties().getProperty("AVISOS_TIENDA");
-const TIENDA = "https://edalfaro122.github.io/Flow-de-Futbol/";
+const TIENDA = "https://flowdefutbol.com/mi-cuenta";
 const DOCUMENTOS = `https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents`;
 
 function instalarEnvio() {
@@ -37,6 +37,11 @@ function enviarUnaVez(pedido, campo, correo, asunto, cuerpo) {
   return marcarEnvio(pedido, campo, { stringValue: "enviado" });
 }
 
+function fechaEstimada(datos) {
+  const timestamp = datos.entregaEstimada?.timestampValue;
+  return timestamp ? Utilities.formatDate(new Date(timestamp), "America/Caracas", "dd/MM/yyyy") : null;
+}
+
 function resumirPedido(pedido) {
   const datos = pedido.fields;
   const numero = pedido.name.split("/").pop();
@@ -44,14 +49,15 @@ function resumirPedido(pedido) {
   const tasa = Number(datos.tasa.doubleValue ?? datos.tasa.integerValue);
   const moneda = medio === "Pago móvil" ? "Bs" : "USDT";
   const importe = (campo) => `${(Math.round(Number(datos[campo].integerValue) * tasa) / 100).toFixed(2)} ${moneda}`;
-  const fecha = Utilities.formatDate(new Date(datos.entregaEstimada.timestampValue), "America/Caracas", "dd/MM/yyyy");
+  const fecha = fechaEstimada(datos);
   const camisas = datos.productos.arrayValue.values.map(({ mapValue: { fields: linea } }) => {
     const dorsal = linea.dorsal?.stringValue;
     const detalle = dorsal === "personalizado"
       ? `${linea.nombrePersonalizado.stringValue} #${linea.numeroPersonalizado.stringValue}`
       : dorsal;
     return [`${linea.cantidad.integerValue} × ${linea.equipo.stringValue}`, linea.equipacion?.stringValue,
-      linea.temporada?.stringValue, `talla ${linea.talla.stringValue}`, detalle].filter(Boolean).join(" · ");
+      linea.temporada?.stringValue, `talla ${linea.talla.stringValue}`,
+      linea.manga?.stringValue && `manga ${linea.manga.stringValue}`, detalle].filter(Boolean).join(" · ");
   });
   return {
     correo: datos.comprador.mapValue.fields.email.stringValue,
@@ -59,7 +65,8 @@ function resumirPedido(pedido) {
     cuerpo: [
       "Recibimos el encargo y el comprobante. La tienda revisará la inicial.",
       ...camisas, "", `Medio de pago: ${medio}`, `Total: ${importe("total")}`,
-      `Inicial reportada: ${importe("montoInicial")}`, `Llegada estimada: ${fecha}`,
+      `Inicial reportada: ${importe("montoInicial")}`,
+      fecha ? `Llegada estimada: ${fecha}` : "Fecha de entrega por confirmar.",
       "", `Puedes consultar el estado en Mi cuenta: ${TIENDA}`,
     ].join("\n"),
   };
@@ -81,12 +88,13 @@ function enviarAvisosDePago() {
     try {
       const datos = pedido.fields;
       const correo = datos.comprador.mapValue.fields.email.stringValue;
-      const fecha = Utilities.formatDate(new Date(datos.entregaEstimada.timestampValue), "America/Caracas", "dd/MM/yyyy");
+      const fecha = fechaEstimada(datos);
       const numero = pedido.name.split("/").pop().slice(-8).toUpperCase();
       const enviado = enviarUnaVez(pedido, "correoPagoEstado", correo,
         `Pago confirmado · Encargo ${numero} · Flow de Fútbol`,
         [
-          `Hemos confirmado el pago de tu inicial y anotado tu pedido. La fecha estimada de entrega es el ${fecha}.`,
+          "Hemos confirmado el pago de tu inicial y anotado tu pedido.",
+          fecha ? `La fecha estimada de entrega es el ${fecha}.` : "Fecha de entrega por confirmar.",
           "Gracias por confiar en Flow de Fútbol.",
           "Si tienes alguna duda, escríbenos por WhatsApp al 04123518274: https://wa.me/584123518274",
         ].join("\n\n"));
@@ -144,8 +152,8 @@ function enviarConfirmaciones() {
     }
     enviarAvisosDePago();
     enviarSeguimiento("correoRecordatorioEstado", "Recordatorio de pago", (datos, saldoPendiente) => {
-      if (!saldoPendiente) return null;
-      const fecha = Utilities.formatDate(new Date(datos.entregaEstimada.timestampValue), "America/Caracas", "dd/MM/yyyy");
+      const fecha = fechaEstimada(datos);
+      if (!saldoPendiente || !fecha) return null;
       return `¡Hola! La fecha estimada de llegada de tu camiseta es el ${fecha}. Antes de la entrega o el envío, recuerda completar el saldo de tu pedido. Puedes consultarlo en Mi cuenta: ${TIENDA}`;
     });
     enviarSeguimiento("correoLlegadaEstado", "¡Tu pedido ya llegó!", (_, saldoPendiente) =>
